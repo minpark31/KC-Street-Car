@@ -136,3 +136,9 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
 #turns li { margin:6px 0 }
 #turns [aria-current=step] { font-weight:bold; color:#0752be; background:transparent }
 #sheet:has(#stopAlert:not([hidden])) { max-height:60dvh }
+
+#sheet:has(#turns:not([hidden])) { max-height:62dvh }
+#streetStart { margin:5px 0; font-weight:600 }
+#streetStart:not([hidden]) + #guidance:not(.warning) { color:#074fae; font-size:17px; font-weight:650 }
+#turns ol { position:relative; max-height:14dvh; overflow:auto; margin:3px 0; padding-left:25px }
+#turns li { margin:0; padding:6px 0 }

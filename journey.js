@@ -46,6 +46,7 @@ byId("navigate").onclick = () => {
   byId("navigate").hidden = byId("privacy").hidden = true;
   byId("phase").hidden = walkOnly;
   byId("phase").textContent = "I’m on board";
+  if (!byId("steps").hidden) byId("expand").click();
   byId("sheet").scrollTop = 0;
   startTracking();
   byId("track").textContent = "End trip";
@@ -233,9 +234,19 @@ function walking(g,goal,name) {
   }
   const current = instruction(g.steps[match],name);
   const turn = instruction(next,name);
-  message(meters < 16 ? turn : current + ". In about " + formatDistance(meters) + ", " + turn[0].toLowerCase()+turn.slice(1)+".");
+  const imminent = meters < 16;
+  message((imminent ? "Now" : "In " + formatDistance(meters)) + " · " + turn);
+  if (match > 0) {
+    const step = g.steps[match];
+    byId("streetStart").textContent = step.name ? "On " + step.name :
+      step.nearby ? "Near " + step.nearby : current;
+  }
   byId("turns").querySelectorAll("li").forEach((el,i) => {
-    if (i === match) el.setAttribute("aria-current","step");
+    const active = imminent ? match+1 : match;
+    if (i === active) {
+      if (!el.hasAttribute("aria-current")) el.parentElement.scrollTop = el.offsetTop;
+      el.setAttribute("aria-current","step");
+    }
     else el.removeAttribute("aria-current");
   });
 }
@@ -263,6 +274,8 @@ async function requestWalk(g,goal,name) {
       {color:"#7339ca",weight:6,interactive:false}).addTo(streetMap);
     userDot?.bringToFront();
     byId("turns").hidden = false;
+    byId("turns").open = true;
+    byId("sheet").scrollTop = 0;
     byId("turns").querySelector("summary").textContent = "Walk to "+name+" · "+formatDistance(route.distance)+" · OSRM";
     byId("turns").querySelector("ol").replaceChildren(...steps.map(step=>{
       const li = document.createElement("li");

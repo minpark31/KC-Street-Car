@@ -78,7 +78,7 @@ function stopTracking() {
   clearTimeout(staleTimer);
   userDot?.remove();
   accuracyRing?.remove();
-  byId("track").textContent = "Track my location";
+  byId("track").textContent = "GPS only";
   byId("directions").hidden = true;
   message("Tap a stop or drop a pin to plan a trip.");
 }
