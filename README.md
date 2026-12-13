@@ -24,7 +24,7 @@ Test at 320, 390, 768 and 1280 pixels. Switch directions and verify the loop sto
 
 ## Interface
 
-Use the direction dropdown or the round arrow button to reverse the trip. The arrival card and From selector share the same origin. Stops lists the selected direction in order. Map opens the official route page online. More explains the simulation. The locally bundled skyline is an AI-generated illustration based on the design reference.
+Use the direction dropdown or the round arrow button to reverse the trip. The arrival card and From selector share the same origin. Stops lists the selected direction in order. Map shows an in-app route diagram with an optional link to the official street map. The bottom navigation switches views directly and keeps your trip in memory. More explains the simulation. The locally bundled skyline is an AI-generated illustration based on the design reference.
 
 The stop count excludes boarding and includes the destination. Approximate miles come from cumulative distances along RideKC GTFS full-trip shapes, matching each stop to the nearest shape point. Union Station to River Market covers eight intervals and about 2.0 miles. Its 16-minute ride is illustrative.
 

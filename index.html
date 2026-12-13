@@ -22,7 +22,7 @@
     <svg viewBox="0 0 24 24"><path fill="white" fill-rule="evenodd" d="M3 5Q3 1 7 1h10q4 0 4 4v12q0 3-3 3H6q-3 0-3-3ZM5 6v9h14V6ZM8 3v1h8V3ZM6 17a1 1 0 1 0 2 0 1 1 0 1 0-2 0m10 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0" stroke="none"/><path d="M7 19l-3 4m13-4 3 4"/></svg>
     <div><h1>KC Streetcar</h1>Arrival &amp; Trip Planner</div>
   </header>
-  <article>
+  <article id="view-home">
     <section class="arrival">
       <svg class="marker" viewBox="0 0 24 24"><use href="#pin"/></svg>
       <span class="badge">DEMO</span>
@@ -68,10 +68,28 @@
     </section>
     <small>DEMO · All arrival and trip times are simulated.</small>
   </article>
-  <nav>
-    <a href="#home" aria-current="page"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 10 12 2l10 8v12h-7v-8H9v8H2Z"/></svg>Home</a>
+  <article id="view-stops" hidden><section>
+    <h2 id="stopHeading"></h2>
+    <ol id="stopList"></ol>
+  </section></article>
+  <article id="view-map" hidden><section>
+    <h2>Route map</h2>
+    <p id="routeCaption"></p>
+    <svg id="diagram" viewBox="0 0 310 490" role="img" aria-label="Streetcar route schematic"></svg>
+    <a href="https://kcstreetcar.org/route/">Official street map ↗</a>
+  </section></article>
+  <article id="view-more" hidden><section>
+    <h2>About this demo</h2>
+    <div id="about">
+      <p>DEMO · Times are fictional. The countdown stops at zero. Change the origin or direction to restart it.</p>
+      <p>Full-length trips serve City Market northbound and Delaware southbound. Reversing a trip substitutes the corresponding loop stop.</p>
+      <a href="https://kcstreetcar.org/">Official service information</a>
+    </div>
+  </section></article>
+  <nav aria-label="Main navigation">
+    <button id="planner" aria-current="page"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 10 12 2l10 8v12h-7v-8H9v8H2Z"/></svg>Home</button>
     <button id="stops"><svg viewBox="0 0 24 24"><path d="M12 22S3 14 3 10a9 9 0 1 1 18 0c0 4-9 12-9 12Z"/><circle cx="12" cy="9" r="3"/></svg>Stops</button>
-    <a href="https://kcstreetcar.org/route/"><svg viewBox="0 0 24 24"><path d="M1 5l7-3 8 3 7-3v17l-7 3-8-3-7 3ZM8 2v17m8-14v17"/></svg>Map</a>
+    <button id="map"><svg viewBox="0 0 24 24"><path d="M1 5l7-3 8 3 7-3v17l-7 3-8-3-7 3ZM8 2v17m8-14v17"/></svg>Map</button>
     <button id="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-width="3" d="M7 12h.1m5 0h.1m5 0h.1"/></svg>More</button>
   </nav>
   <dialog id="search" aria-labelledby="searchTitle">
@@ -85,16 +103,6 @@
     <p id="resultTitle" role="status"></p>
     <div id="results"></div>
     <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-  </dialog>
-  <dialog id="details" aria-labelledby="title">
-    <form method="dialog"><button>Done</button></form>
-    <h2 id="title"></h2>
-    <ol></ol>
-    <div id="about">
-      <p>DEMO · Times are fictional. The countdown stops at zero. Change the origin or direction to restart it.</p>
-      <p>Full-length trips serve City Market northbound and Delaware southbound. Reversing a trip substitutes the corresponding loop stop.</p>
-      <a href="https://kcstreetcar.org/">Official service information</a>
-    </div>
   </dialog>
   <noscript>Enable JavaScript to use this demo.</noscript>
 </main>

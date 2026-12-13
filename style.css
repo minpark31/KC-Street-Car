@@ -79,3 +79,11 @@ form { float:right; color:var(--blue) }
 .leg span { grid-column:1 }
 .leg > :last-child { grid-column:2; grid-row:1/3; font-size:15px; color:var(--blue); white-space:nowrap }
 .leg button { min-height:44px; font-weight:600 }
+
+nav { position:sticky; bottom:0; z-index:2; box-shadow:0 -3px 14px #10244a08 }
+nav button { font-size:clamp(13px,3.4cqw,16px) }
+article:not(#view-home) { margin-bottom:18px; line-height:1.55 }
+#stopList { padding-left:32px; margin-bottom:0; color:#536178 }
+#stopList li { padding:8px 5px; border-bottom:1px solid #edf0f4 }
+#stopList .selected { color:var(--blue); font-weight:600 }
+#diagram { display:block; width:100%; height:auto; stroke:none; font-size:14px; margin-bottom:14px }

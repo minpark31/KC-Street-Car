@@ -102,26 +102,56 @@ byId("station").onchange = event => {
 from.onchange = () => startTrip(to.value);
 to.onchange = updateTrip;
 
-const dialog = byId("details");
-const list = dialog.querySelector("ol");
-byId("stops").onclick = () => {
-  byId("title").textContent = direction === "north" ? "Northbound stops" : "Southbound stops";
-  list.replaceChildren(...routes[direction].map(name => {
+const screens = {planner: "home", stops: "stops", map: "map", more: "more"};
+
+function drawRoute() {
+  const names = routes[direction];
+  const heading = direction === "north" ? "Northbound" : "Southbound";
+  byId("stopHeading").textContent = heading + " stops";
+  byId("routeCaption").textContent = heading + " · " +
+    (walkOnly ? "Full route" : from.value + " → " + to.value);
+  const first = walkOnly ? 0 : from.selectedIndex;
+  const last = walkOnly ? names.length - 1 : first + to.selectedIndex + 1;
+  const diagram = byId("diagram");
+  diagram.replaceChildren();
+  function shape(tag, attributes, text = "") {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    node.textContent = text;
+    diagram.append(node);
+  }
+  // Keep north at the top, even for southbound trips.
+  const y = i => 16 + 27 * (direction === "north" ? names.length - 1 - i : i);
+  function line(start, end, stroke) {
+    shape("line", {x1:16, x2:16, y1:y(start), y2:y(end), stroke, "stroke-width":4});
+  }
+  line(0, names.length - 1, "#d5deec");
+  line(first, last, "#075bdc");
+  byId("stopList").replaceChildren(...names.map((name, i) => {
+    const active = i >= first && i <= last;
+    const marker = walkOnly ? "" : i === first ? "Board" : i === last ? "Exit" : "";
+    const color = active ? "#075bdc" : "#627088";
+    shape("circle", {cx:16, cy:y(i), r:marker ? 7 : 4, stroke:color, fill:marker ? color : "white"});
+    shape("text", {x:34, y:y(i)+5, fill:color, "font-weight":active ? 600 : 400}, name);
+    if (marker) shape("text", {x:300, y:y(i)+5, fill:color, "text-anchor":"end"}, marker);
     const item = document.createElement("li");
-    item.textContent = name;
+    item.textContent = name + (marker ? " · " + marker : "");
+    item.classList.toggle("selected", active);
     return item;
   }));
-  list.hidden = false;
-  byId("about").hidden = true;
-  dialog.showModal();
-};
-byId("more").onclick = () => {
-  byId("title").textContent = "About this demo";
-  list.hidden = true;
-  byId("about").hidden = false;
-  dialog.showModal();
-};
+}
 
+for (const [id, screen] of Object.entries(screens)) {
+  byId(id).onclick = () => {
+    if (screen === "map" || screen === "stops") drawRoute();
+    for (const [button, view] of Object.entries(screens)) {
+      byId("view-" + view).hidden = view !== screen;
+      byId(button).removeAttribute("aria-current");
+    }
+    byId(id).setAttribute("aria-current", "page");
+    window.scrollTo(0, 0);
+  };
+}
 
 // Direction-specific platform coordinates in route order from RideKC GTFS.
 const platforms = {
