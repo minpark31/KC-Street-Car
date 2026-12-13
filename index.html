@@ -45,13 +45,16 @@
         <button id="find">＋ Final destination</button>
       </div>
       <p id="notice" role="status"></p>
-      <div id="first" class="leg" hidden></div>
+
       <div class="controls">
         <label><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>From<select id="origin"></select></label>
         <label><svg viewBox="0 0 24 24"><use href="#pin"/></svg>To<select id="destination"></select></label>
         <button id="reverse" aria-label="Reverse trip direction"><svg viewBox="0 0 24 24"><path d="M7 20V4L2 9m5-5 5 5m5-5v16l-5-5m5 5 5-5"/></svg></button>
       </div>
-      <div id="last" class="leg" hidden></div>
+      <div class="walks" aria-label="Walking estimates">
+        <div id="first" class="leg"></div>
+        <div id="last" class="leg"></div>
+      </div>
       <div id="walking" hidden>
         <span id="walkInfo"></span>
         <button id="clear">Clear walks</button>

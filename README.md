@@ -37,3 +37,5 @@ Use HTTPS or localhost for the optional browser location prompt. Tap **Use curre
 The app compares RideKC GTFS platform coordinates across valid directional trips and minimizes combined straight-line walking distance. A manual endpoint stays fixed. Changing a station recalculates the walks. If both endpoints match one station, the planner suggests a direct walk. Points more than about 10 miles from the line are excluded.
 
 Walk estimates assume 80 meters per minute, rounded up. They do not account for sidewalks, crossings, accessibility or barriers. Street-level walking times would require pedestrian routing. No transit or pedestrian routing API is connected.
+
+The two walking rows show distance and rounded minutes separately. For example, 200 m to the platform and 500 m after the ride give 3 + 7 = 10 minutes walking. With a 3-minute platform wait and a 12-minute ride the trip totals 25 minutes. Unset walking legs have no estimate and are excluded from the total.

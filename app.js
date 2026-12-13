@@ -64,8 +64,10 @@ const miles = {
 function updateTrip() {
   const stops = to.selectedIndex + 1;
   const points = platforms[direction];
-  firstWalk = startPoint ? walkMinutes(distance(startPoint.coords, points[from.selectedIndex])) : 0;
-  lastWalk = endPoint ? walkMinutes(distance(endPoint.coords, points[from.selectedIndex + stops])) : 0;
+  firstMeters = startPoint ? distance(startPoint.coords, points[from.selectedIndex]) : 0;
+  lastMeters = endPoint ? distance(endPoint.coords, points[from.selectedIndex + stops]) : 0;
+  firstWalk = walkMinutes(firstMeters);
+  lastWalk = walkMinutes(lastMeters);
   showWalks();
   const path = miles[direction];
   const length = path[from.selectedIndex + stops] - path[from.selectedIndex];
@@ -166,6 +168,8 @@ const platforms = {
 };
 let startPoint = null;
 let endPoint = null;
+let firstMeters = 0;
+let lastMeters = 0;
 let firstWalk = 0;
 let lastWalk = 0;
 let walkOnly = false;
@@ -184,18 +188,33 @@ function walkMinutes(meters) {
   return Math.ceil(meters / 80);
 }
 
-function leg(id, name, minutes, description) {
+function formatDistance(meters) {
+  return meters < 161 ? Math.round(meters / 0.3048) + " ft" : (meters / 1609.344).toFixed(2) + " mi";
+}
+
+function leg(id, heading, detail, meters, minutes, action) {
   const element = byId(id);
-  element.hidden = !name;
+  element.hidden = false;
   const title = document.createElement("strong");
-  title.textContent = name;
-  element.replaceChildren(title, document.createElement("br"), "Walk ~" + minutes + " min " + description);
+  title.textContent = heading;
+  const description = document.createElement("span");
+  description.textContent = detail;
+  const value = document.createElement(action ? "button" : "strong");
+  if (action) {
+    value.textContent = action === "locate" ? "Use GPS" : "Add place";
+    value.onclick = () => byId(action).click();
+  } else {
+    value.textContent = minutes + " min";
+    description.textContent = formatDistance(meters) + " · " + detail;
+  }
+  element.replaceChildren(title, description, value);
 }
 
 function showWalks() {
   const active = startPoint || endPoint;
   byId("walking").hidden = !active;
-  byId("walkInfo").textContent = "Walks included · Straight-line estimates, 3 mph";
+  byId("walkInfo").textContent = "Walking: " + (firstWalk + lastWalk) + " min · " + formatDistance(firstMeters + lastMeters) +
+    " total. Straight-line estimate at 3 mph.";
   byId("locate").textContent = startPoint?.name === "Current location" ? "◎ Refresh location" : "◎ Use current location";
   byId("find").textContent = endPoint ? "Change destination" : "＋ Final destination";
   document.querySelector(".arrival").hidden = walkOnly;
@@ -203,11 +222,14 @@ function showWalks() {
   byId("reverse").disabled = walkOnly;
   if (walkOnly) {
     byId("first").hidden = true;
-    leg("last", endPoint?.name || to.value, lastWalk, "directly · Same nearest station");
+    leg("last", "Direct walk", (startPoint?.name || from.value) + " → " +
+      (endPoint?.name || to.value), lastMeters, lastWalk);
     return;
   }
-  leg("first", startPoint?.name, firstWalk, "to " + from.value);
-  leg("last", endPoint?.name, lastWalk, "from " + to.value);
+  leg("first", "Walk to station", startPoint ? startPoint.name + " → " + from.value :
+    "Set your starting location", firstMeters, firstWalk, startPoint ? null : "locate");
+  leg("last", "Walk from station", endPoint ? to.value + " → " + endPoint.name :
+    "Set your final destination", lastMeters, lastWalk, endPoint ? null : "find");
 }
 
 function planWalks() {
@@ -233,7 +255,9 @@ function planWalks() {
   if (walkOnly) {
     const point = platforms[key][i];
     firstWalk = 0;
-    lastWalk = walkMinutes(distance(startPoint?.coords || point, endPoint?.coords || point));
+    firstMeters = 0;
+    lastMeters = distance(startPoint?.coords || point, endPoint?.coords || point);
+    lastWalk = walkMinutes(lastMeters);
     byId("notice").textContent = "Both ends are closest to " + routes[key][i] + ". No streetcar needed.";
     document.querySelector(".controls").hidden = true;
     showWalks();
@@ -248,7 +272,7 @@ function resetWalks() {
   gpsRequest++;
   byId("locate").disabled = false;
   startPoint = endPoint = null;
-  firstWalk = lastWalk = 0;
+  firstMeters = lastMeters = firstWalk = lastWalk = 0;
   walkOnly = false;
   byId("notice").textContent = "";
   document.querySelector(".controls").hidden = false;
