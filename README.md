@@ -32,7 +32,7 @@ The stop count excludes boarding and includes the destination. Approximate miles
 
 Use HTTPS or localhost for the optional browser location prompt. Tap **Use current location** for a one-time position fix. This app keeps GPS coordinates in page memory. **Clear walks** removes the selected endpoints. If permission is denied, select stations manually.
 
-**Final destination** accepts a popular place, latitude and longitude, or a KC address. Only submitted text searches go to the [Photon public demo API](https://photon.komoot.io/) using OpenStreetMap data and a fixed KC search center. No key is needed for low-volume testing. For production use a hosted plan or self-hosted geocoder with appropriate capacity. Coordinates and preset places work offline.
+**Final destination** accepts a popular place, latitude and longitude, or a KC address. Station and landmark suggestions appear immediately. After a 350 ms pause, text queries of at least two characters go to the [Photon public demo API](https://photon.komoot.io/) using OpenStreetMap data and a fixed KC search center. No key is needed for low-volume testing. For production use a hosted plan or self-hosted geocoder with appropriate capacity. Coordinates and preset places work offline.
 
 The app compares RideKC GTFS platform coordinates across valid directional trips and minimizes combined straight-line walking distance. A manual endpoint stays fixed. Changing a station recalculates the walks. If both endpoints match one station, the planner suggests a direct walk. Points more than about 10 miles from the line are excluded.
 

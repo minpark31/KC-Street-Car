@@ -96,10 +96,9 @@
     <form method="dialog"><button>Cancel</button></form>
     <h2 id="searchTitle">Final destination</h2>
     <form id="lookup">
-      <input type="search" id="query" aria-label="Place or address in Kansas City" placeholder="Place or KC address" required maxlength="150">
-      <button>Search</button>
+      <input type="search" id="query" autofocus autocomplete="off" aria-controls="results" aria-label="Place or address in Kansas City" placeholder="Place or KC address" required maxlength="150">
     </form>
-    <p class="hint">Search sends your entry to Photon (OpenStreetMap). GPS stays on this device. You can also enter latitude, longitude locally.</p>
+    <p class="hint">Place searches go to Photon as you type. GPS and coordinates stay on your device.</p>
     <p id="resultTitle" role="status"></p>
     <div id="results"></div>
     <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>

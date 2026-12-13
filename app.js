@@ -366,22 +366,59 @@ byId("find").onclick = () => {
   suggestions(landmarks, "Popular places");
   search.showModal();
 };
-search.onclose = () => lookup?.abort();
-byId("lookup").onsubmit = async event => {
-  event.preventDefault();
+const localPlaces = [...landmarks];
+for (const [key, names] of Object.entries(routes)) {
+  names.forEach((name, i) => {
+    if (!localPlaces.some(place => place.name === name)) {
+      localPlaces.push({name, coords:platforms[key][i]});
+    }
+  });
+}
+
+let pendingSearch;
+function cancelSearch() {
+  clearTimeout(pendingSearch);
   lookup?.abort();
+  lookup = null;
+}
+
+search.onclose = cancelSearch;
+input.oninput = event => {
+  if (event.isComposing) cancelSearch();
+  else suggest();
+};
+input.oncompositionend = () => suggest();
+byId("lookup").onsubmit = event => {
+  event.preventDefault();
+  suggest(0);
+};
+
+function suggest(delay = 350) {
+  cancelSearch();
   const query = input.value.trim();
-  if (!query) return;
-  const coordinates = query.split(",").map(Number);
-  if (coordinates.length === 2 && coordinates.every(Number.isFinite)) {
-    const valid = nearLine(coordinates);
-    suggestions(valid ? [{name:query, coords:coordinates}] : [], valid ? "Choose destination" : "Outside the KC Streetcar area.");
-    return;
+  if (!query) return suggestions(landmarks, "Popular places");
+  // Keep coordinates, including partially typed pairs, on the device.
+  if (/^[0-9.,+ -]+$/.test(query)) {
+    const parts = query.split(",").map(part => part.trim());
+    if (parts.length !== 2 || !parts.every(part => part && Number.isFinite(Number(part)))) {
+      return suggestions([], "Enter a street name or latitude, longitude.");
+    }
+    const coords = parts.map(Number);
+    return nearLine(coords) ? suggestions([{name:query, coords}], "Choose destination")
+      : suggestions([], "Outside the KC Streetcar area.");
   }
+  const term = query.toLowerCase();
+  const matches = localPlaces.filter(place => place.name.toLowerCase().includes(term));
+  suggestions(matches, matches.length ? "Choose destination" :
+    query.length < 2 ? "Keep typing…" : "Searching Kansas City…");
+  if (query.length >= 2) pendingSearch = setTimeout(() => findNearby(query, matches), delay);
+}
+
+async function findNearby(query, matches) {
   const controller = new AbortController();
   lookup = controller;
   const timeout = setTimeout(() => controller.abort(), 9000);
-  suggestions([], "Searching Kansas City…");
+
   try {
     const params = new URLSearchParams({q:query,lat:"39.08",lon:"-94.58",limit:"8"});
     const response = await fetch("https://photon.komoot.io/api/?" + params, {
@@ -396,13 +433,14 @@ byId("lookup").onsubmit = async event => {
       const name = [...new Set([p.name,street,p.city,p.state].filter(Boolean))].join(", ");
       return {name,coords:[lat,lon]};
     }).filter(place => place.name && nearLine(place.coords));
-    suggestions(places.length ? places : landmarks, places.length ? "Choose destination" : "No nearby matches. Try another address or a popular place.");
+    const combined = [...matches, ...places.filter(place => !matches.some(local => local.name === place.name))];
+    suggestions(combined, combined.length ? "Choose destination" : "No nearby matches. Try another address.");
   } catch {
-    if (lookup === controller) suggestions(landmarks,"Search unavailable. Choose a place or enter coordinates.");
+    if (lookup === controller) suggestions(matches, "Online search unavailable. Try a station or coordinates.");
   } finally {
     clearTimeout(timeout);
   }
-};
+}
 
 chooseDirection("north", "Union Station", "River Market");
 setInterval(renderTimes, 1000);
