@@ -86,7 +86,17 @@ article:not(#view-home) { margin-bottom:18px; line-height:1.55 }
 #stopList { padding-left:32px; margin-bottom:0; color:#536178 }
 #stopList li { padding:8px 5px; border-bottom:1px solid #edf0f4 }
 #stopList .selected { color:var(--blue); font-weight:600 }
-#diagram { display:block; width:100%; height:auto; stroke:none; font-size:14px; margin-bottom:14px }
 #results { max-height:35dvh; overflow-y:auto; overscroll-behavior:contain }
 #search .hint { margin:8px 0; font-size:12px; line-height:1.4 }
 #resultTitle { margin:8px 0 4px }
+
+#view-map { margin:12px; }
+main:has(#view-map:not([hidden])) header { display:none }
+#streetMap { isolation:isolate; z-index:0; height:clamp(280px,48dvh,570px); border-radius:16px; background:#e9eff5 }
+#streetMap svg { width:revert; height:revert; stroke:none }
+#streetMap .leaflet-tooltip { font:600 12px system-ui; border-radius:8px; padding:4px 7px }
+#track { background:var(--blue); color:white }
+#guidance { font-size:15px; font-weight:600 }
+#guidance.warning { color:#974200 }
+#routeCaption { margin:5px 0 12px }
+#view-map a:not(.leaflet-control-zoom-in,.leaflet-control-zoom-out) { color:#0752be }

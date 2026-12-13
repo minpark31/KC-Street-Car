@@ -4,7 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KC Streetcar · DEMO trip planner</title>
+  <link rel="stylesheet" href="vendor/leaflet.css">
   <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/leaflet.js"></script>
+  <script defer src="tracks.js"></script>
+  <script defer src="navigation.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -75,7 +79,15 @@
   <article id="view-map" hidden><section>
     <h2>Route map</h2>
     <p id="routeCaption"></p>
-    <svg id="diagram" viewBox="0 0 310 490" role="img" aria-label="Streetcar route schematic"></svg>
+    <div id="streetMap" aria-label="KC Streetcar route and stops"></div>
+    <div class="places">
+      <button id="track">Track my location</button>
+      <button id="fit">Show trip</button>
+    </div>
+    <p id="guidance" role="status">Track your phone to check direction and reroute automatically.</p>
+    <a id="directions" target="_blank" rel="noopener noreferrer" hidden>Walking directions ↗</a>
+    <p class="hint">Blue shows your ride. Dashes connect walking endpoints, not sidewalks. GPS guidance is approximate. Tracking stops when you leave Map. OpenStreetMap receives requests for the area shown.</p>
+    <p id="tileWarning" hidden>Street tiles unavailable. Route and stops still shown.</p>
     <a href="https://kcstreetcar.org/route/">Official street map ↗</a>
   </section></article>
   <article id="view-more" hidden><section>

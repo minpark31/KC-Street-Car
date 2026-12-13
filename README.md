@@ -2,7 +2,7 @@
 
 **DEMO only.** All countdowns and travel times are simulated. Use the [official KC Streetcar site](https://kcstreetcar.org/) for service information.
 
-Open `index.html` alongside `style.css`, `streetcar.svg`, `skyline.webp` and `app.js` in a browser. No build, dependencies, credentials or location access are required.
+Serve the repository root over HTTPS or localhost. No build or API key is required. Keep the bundled Leaflet files in vendor/ alongside the app files.
 
 ## Plan a sample trip
 
@@ -24,7 +24,7 @@ Test at 320, 390, 768 and 1280 pixels. Switch directions and verify the loop sto
 
 ## Interface
 
-Use the direction dropdown or the round arrow button to reverse the trip. The arrival card and From selector share the same origin. Stops lists the selected direction in order. Map shows an in-app route diagram with an optional link to the official street map. The bottom navigation switches views directly and keeps your trip in memory. More explains the simulation. The locally bundled skyline is an AI-generated illustration based on the design reference.
+Use the direction dropdown or the round arrow button to reverse the trip. The arrival card and From selector share the same origin. Stops lists the selected direction in order. Map displays the geographic route with an optional link to the official street map. The bottom navigation switches views directly and keeps your trip in memory. More explains the simulation. The locally bundled skyline is an AI-generated illustration based on the design reference.
 
 The stop count excludes boarding and includes the destination. Approximate miles come from cumulative distances along RideKC GTFS full-trip shapes, matching each stop to the nearest shape point. Union Station to River Market covers eight intervals and about 2.0 miles. Its 16-minute ride is illustrative.
 
@@ -39,3 +39,13 @@ The app compares RideKC GTFS platform coordinates across valid directional trips
 Walk estimates assume 80 meters per minute, rounded up. They do not account for sidewalks, crossings, accessibility or barriers. Street-level walking times would require pedestrian routing. No transit or pedestrian routing API is connected.
 
 The two walking rows show distance and rounded minutes separately. For example, 200 m to the platform and 500 m after the ride give 3 + 7 = 10 minutes walking. With a 3-minute platform wait and a 12-minute ride the trip totals 25 minutes. Unset walking legs have no estimate and are excluded from the total.
+
+## Map guidance
+
+Open Map and tap **Track my location**. Allow location and keep Map visible. The blue dot follows the device. Drag to stop centering or use Show trip for the overview. Stop tracking or leave Map to release the GPS watch. A recalculated trip keeps its new origin until changed or cleared.
+
+The blue path follows the selected section of the RideKC STCR shape in tracks.js. Gray shows the remaining line. Dashed connectors are approximate. Tap a station for its name. Walking directions opens Google Maps with the target coordinates only when selected.
+
+Guidance compares remaining distance along the route (or distance to the final walking destination) with the best recent progress. Three readings at least three seconds apart and more than 85 meters or three accuracy radii behind trigger a new trip from the current position. Fixes older than 30 seconds or less accurate than 50 meters are rejected. Detours and GPS drift can cause false alerts. This cannot identify a vehicle or guarantee the correct platform. Follow posted signs and use marked crossings. Arrival times remain simulated.
+
+Leaflet 1.9.4 is bundled under its BSD license in vendor/LICENSE. OpenStreetMap receives tile requests revealing the viewed area and IP address. GPS calculations run in the browser. See the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) before scaling. No live vehicle feed is used.
