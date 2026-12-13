@@ -63,3 +63,7 @@ Select a final place, choose Map → Start navigation, allow location and keep M
 3. At the exit stop the app prompts you to exit. Slow GPS readings near the platform can trigger the final walk. Tap **I’m off** to switch manually. A destination station alone ends the trip there. **End trip** or leaving Map cancels guidance.
 
 The app cannot confirm boarding or getting off. GPS errors, missing speed, stop delays and muted audio can cause early, late or missed prompts. Walking routes may lack street names or accessible crossings. Summary times remain simulated.
+
+### Street names
+
+The walking banner and turn list use street names from the pedestrian route. For unnamed paths, the app labels a nearby street as a landmark when available. This lookup runs locally against streets.js, a simplified extract of [2025 US Census TIGER/Line Jackson County roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_29095_roads.zip) around the streetcar corridor. It considers road segments within 36 meters, favoring alignment with the walk. Nearby names are approximate and may differ from signage.

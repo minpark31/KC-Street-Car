@@ -7,6 +7,7 @@ function clearWalking(g) {
   g.line?.remove();
   g.request = g.line = g.steps = null;
   g.offPath = g.index = 0;
+  byId("streetStart").hidden = true;
   byId("turns").hidden = true;
   byId("turns").open = false;
   byId("directions").hidden = true;
@@ -141,9 +142,53 @@ function advanceJourney(here,coords) {
   walking(g,target,endPoint?.name || to.value);
 }
 
+// OSRM may leave a sidewalk unnamed. Use a nearby centerline as a
+// landmark only, favoring roads aligned with the outgoing walking step.
+function nearbyStreet(step) {
+  const [lon,lat] = step.maneuver.location;
+  const angle = step.maneuver.bearing_after * Math.PI / 180;
+  let best = Infinity, name = "";
+  for (const [street,lines] of Object.entries(streetLines)) {
+    for (const line of lines) {
+      for (let i=1; i<line.length; i++) {
+        const [x,y] = line[i-1], [u,v] = line[i];
+        if (lon < Math.min(x,u)-0.0005 || lon > Math.max(x,u)+0.0005 ||
+            lat < Math.min(y,v)-0.0004 || lat > Math.max(y,v)+0.0004) continue;
+        const dx = (u-x)*86500, dy = (v-y)*111000;
+        const length = Math.hypot(dx,dy);
+        if (!length) continue;
+        const a = (lon-x)*86500, b = (lat-y)*111000;
+        const t = Math.max(0, Math.min(1,(a*dx+b*dy)/(length*length)));
+        const meters = Math.hypot(a-t*dx,b-t*dy);
+        const skew = Math.abs(dx*Math.cos(angle)-dy*Math.sin(angle))/length;
+        const score = meters + 17*skew;
+        if (meters <= 36 && score < best) {
+          name = street;
+          best = score;
+        }
+      }
+    }
+  }
+  // The map uses Grand Boulevard for the Grand Avenue alias at Crown Center.
+  if (name === "Grand Ave" && lat > 39.078 && lat < 39.085 && Math.abs(lon + 94.582) < 0.001) return "Grand Blvd";
+  return name;
+}
+
+function labelStreets(steps) {
+  for (const step of steps) {
+    step.name = step.name?.trim() || "";
+    if (!step.name && step.maneuver.type !== "arrive") step.nearby = nearbyStreet(step);
+  }
+  const start = steps[0];
+  const label = byId("streetStart");
+  label.textContent = start.name ? "Start on " + start.name :
+    start.nearby ? "Start near " + start.nearby : "Start on an unnamed path";
+  label.hidden = false;
+}
+
 function instruction(step,goal) {
   const m = step.maneuver;
-  const road = step.name ? " on " + step.name : "";
+  const road = step.name ? " on " + step.name : step.nearby ? " near " + step.nearby : "";
   if (m.type === "arrive") return "Arrive at " + goal;
   if (m.type === "depart") {
     const points = ["north","northeast","east","southeast","south","southwest","west","northwest"];
@@ -153,7 +198,9 @@ function instruction(step,goal) {
   const turn = m.modifier;
   if (turn === "uturn") return "Turn around" + road;
   if (!turn || turn === "straight") return "Continue straight" + road;
-  return (m.type === "fork" ? "Keep " : "Turn ") + turn + (step.name ? " onto " + step.name : "");
+  const action = m.type === "fork" ? "Keep " + turn :
+    turn.startsWith("slight ") ? "Bear " + turn.slice(7) : "Turn " + turn;
+  return action + (step.name ? " onto " + step.name : road);
 }
 
 function walking(g,goal,name) {
@@ -209,6 +256,7 @@ async function requestWalk(g,goal,name) {
     const route = data.routes[0];
     const steps = route.legs[0].steps;
     if (steps.length<2 || data.waypoints.some(p=>p.distance>75)) throw Error();
+    labelStreets(steps);
     g.steps = steps;
     g.closest = Infinity;
     g.line = L.polyline(route.geometry.coordinates.map(([x,y])=>[y,x]),
