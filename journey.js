@@ -187,6 +187,43 @@ function labelStreets(steps) {
   label.hidden = false;
 }
 
+// Ignore tiny platform offsets when determining the initial compass heading.
+// Keep every coordinate, including curb ramps, in the displayed walking route.
+function prepareWalk(steps) {
+  const first = steps[0];
+  if (first.maneuver.type === "depart") {
+    const [x,y] = first.geometry.coordinates[0];
+    for (const [u,v] of first.geometry.coordinates.slice(1)) {
+      const east = (u-x)*86500, north = (v-y)*111000;
+      if (Math.hypot(east,north) < 10) continue;
+      first.maneuver.bearing_after = (Math.atan2(east,north)*180/Math.PI+360)%360;
+      break;
+    }
+  }
+  const result = [];
+  for (let i=0; i<steps.length; i++) {
+    const step = steps[i];
+    const previous = result.at(-1);
+    const jog = steps.slice(i,i+3);
+    const exit = jog[2];
+    // Merge only short, unnamed, alternating bends that resume the same path.
+    if (previous && exit && step.distance <= 5 && jog[1].distance <= 5 &&
+        jog.every(s => !s.name && s.maneuver.type === "turn" &&
+          ["left","right"].includes(s.maneuver.modifier)) &&
+        step.maneuver.modifier === exit.maneuver.modifier &&
+        step.maneuver.modifier !== jog[1].maneuver.modifier &&
+        Math.cos((step.maneuver.bearing_before-exit.maneuver.bearing_after)*Math.PI/180) > 0.97 &&
+        !previous.name) {
+      for (const part of jog) {
+        previous.distance += part.distance;
+        previous.geometry.coordinates.push(...part.geometry.coordinates.slice(1));
+      }
+      i += 2;
+    } else result.push(step);
+  }
+  return result;
+}
+
 function instruction(step,goal) {
   const m = step.maneuver;
   const road = step.name ? " on " + step.name : step.nearby ? " near " + step.nearby : "";
@@ -232,7 +269,9 @@ function walking(g,goal,name) {
     clearWalking(g);
     return requestWalk(g,goal,name);
   }
-  const current = instruction(g.steps[match],name);
+  const segment = g.steps[match];
+  const current = match === 0 ? instruction(segment,name) :
+    "Continue " + (segment.name ? "on " + segment.name : segment.nearby ? "near " + segment.nearby : "along the path");
   const turn = instruction(next,name);
   const imminent = meters < 16;
   message((imminent ? "Now" : "In " + formatDistance(meters)) + " · " + turn);
@@ -243,6 +282,8 @@ function walking(g,goal,name) {
   }
   byId("turns").querySelectorAll("li").forEach((el,i) => {
     const active = imminent ? match+1 : match;
+    el.hidden = i < match;
+    if (i === match && match > 0) el.textContent = current;
     if (i === active) {
       if (!el.hasAttribute("aria-current")) el.parentElement.scrollTop = el.offsetTop;
       el.setAttribute("aria-current","step");
@@ -265,7 +306,7 @@ async function requestWalk(g,goal,name) {
     const data = await response.json();
     if (tripGuide !== g || g.request !== request) return;
     const route = data.routes[0];
-    const steps = route.legs[0].steps;
+    const steps = prepareWalk(route.legs[0].steps);
     if (steps.length<2 || data.waypoints.some(p=>p.distance>75)) throw Error();
     labelStreets(steps);
     g.steps = steps;
