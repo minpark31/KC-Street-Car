@@ -8,46 +8,68 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-<main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="train"><rect x="4" y="2" width="16" height="17" rx="4" fill="currentColor"/>
+      <path stroke="white" d="M9 4h6M6 9h12" /><path stroke="white" stroke-width="6" stroke-linecap="butt" d="M6 9h12"/>
+      <path d="M8 19l-3 3m11-3 3 3"/><path stroke="white" stroke-width="2.5" d="M7 16h.2M17 16h.2"/></g>
+    <g id="pin"><path fill="currentColor" d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3" fill="white" stroke="none"/></g>
+    <g id="route"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="5" r="3"/><path d="M8 18h5a3.2 3.2 0 0 0 0-6.4h-2a3.3 3.3 0 0 1 0-6.6h5"/></g>
+  </defs>
+</svg>
+<main id="home">
   <header>
-    <h1 class="brand">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-        <rect x="5" y="4" width="14" height="15" rx="4"/>
-        <path d="M9 1.5h6M12 2v2M5 12h14M8 15.5h1M15 15.5h1M9 19l-3 3M15 19l3 3"/>
-      </svg>
-      KC Streetcar
-    </h1>
-    <span class="badge">DEMO</span>
+    <svg viewBox="0 0 24 24"><path fill="white" fill-rule="evenodd" d="M3 5Q3 1 7 1h10q4 0 4 4v12q0 3-3 3H6q-3 0-3-3ZM5 6v9h14V6ZM8 3v1h8V3ZM6 17a1 1 0 1 0 2 0 1 1 0 1 0-2 0m10 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0" stroke="none"/><path d="M7 19l-3 4m13-4 3 4"/></svg>
+    <div><h1>KC Streetcar</h1>Arrival &amp; Trip Planner</div>
   </header>
-  <section class="hero" aria-labelledby="next">
-    <img class="scene" src="streetcar.svg" alt="">
-    <h2 id="next">Next arrival · DEMO</h2>
-    <div id="clock" role="timer" aria-label="Demo minutes and seconds">--:--</div>
-    <p id="station"></p>
-  </section>
-  <nav aria-label="Direction">
-    <button id="north" aria-pressed="true">↑ Northbound</button>
-    <button id="south" aria-pressed="false">↓ Southbound</button>
-  </nav>
-  <section class="trip" aria-label="Choose your trip">
-    <label>From<select id="origin"></select></label>
-    <label>To<select id="destination"></select></label>
-  </section>
-  <section class="summary" aria-labelledby="summary">
-    <div class="row">
-      <h2 id="summary">Trip summary</h2>
+  <article>
+    <section class="arrival">
+      <svg class="marker" viewBox="0 0 24 24"><use href="#pin"/></svg>
       <span class="badge">DEMO</span>
+      <div class="location">
+        Next Streetcar at
+        <div class="picker"><select id="station" aria-label="Next streetcar at"></select></div>
+        <div class="picker direction"><select id="direction" aria-label="Direction">
+          <option value="north">Northbound</option><option value="south">Southbound</option>
+        </select></div>
+      </div>
+      <div class="countdown">
+        <div role="timer"><strong id="clock">–</strong> min</div>
+        <div id="then"></div>
+      </div>
+    </section>
+    <section class="planner">
+      <h2><svg viewBox="0 0 24 24"><use href="#route"/></svg>Plan a Trip</h2>
+      <div class="controls">
+        <label><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>From<select id="origin"></select></label>
+        <label><svg viewBox="0 0 24 24"><use href="#pin"/></svg>To<select id="destination"></select></label>
+        <button id="reverse" aria-label="Reverse trip direction"><svg viewBox="0 0 24 24"><path d="M7 20V4L2 9m5-5 5 5m5-5v16l-5-5m5 5 5-5"/></svg></button>
+      </div>
+      <div class="metrics" aria-label="DEMO trip summary">
+        <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l4 3"/></svg>Wait<b id="wait"></b></div>
+        <div><svg viewBox="0 0 24 24"><use href="#train"/></svg>Ride<b id="ride"></b></div>
+        <div><svg viewBox="0 0 24 24"><use href="#route"/></svg>Total<b id="total"></b></div>
+      </div>
+      <div class="journey"><span id="pair"></span><span id="distance"></span></div>
+    </section>
+    <small>DEMO · All arrival and trip times are simulated.</small>
+  </article>
+  <nav>
+    <a href="#home" aria-current="page"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 10 12 2l10 8v12h-7v-8H9v8H2Z"/></svg>Home</a>
+    <button id="stops"><svg viewBox="0 0 24 24"><path d="M12 22S3 14 3 10a9 9 0 1 1 18 0c0 4-9 12-9 12Z"/><circle cx="12" cy="9" r="3"/></svg>Stops</button>
+    <a href="https://kcstreetcar.org/route/"><svg viewBox="0 0 24 24"><path d="M1 5l7-3 8 3 7-3v17l-7 3-8-3-7 3ZM8 2v17m8-14v17"/></svg>Map</a>
+    <button id="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-width="3" d="M7 12h.1m5 0h.1m5 0h.1"/></svg>More</button>
+  </nav>
+  <dialog aria-labelledby="title">
+    <form method="dialog"><button>Done</button></form>
+    <h2 id="title"></h2>
+    <ol></ol>
+    <div id="about">
+      <p>DEMO · Times are fictional. The countdown stops at zero. Change the origin or direction to restart it.</p>
+      <p>Full-length trips serve City Market northbound and Delaware southbound. Reversing a trip substitutes the corresponding loop stop.</p>
+      <a href="https://kcstreetcar.org/">Official service information</a>
     </div>
-    <div class="metrics">
-      <div>Waiting<b id="wait"></b></div>
-      <div>Riding<b id="ride"></b></div>
-      <div>Total<b id="total"></b></div>
-    </div>
-  </section>
-  <footer>
-    <p>DEMO · Simulated times only. No real-time data.</p>
-    <a href="https://kcstreetcar.org/route/">Official route map</a>
-  </footer>
+  </dialog>
   <noscript>Enable JavaScript to use this demo.</noscript>
 </main>
 </body>
