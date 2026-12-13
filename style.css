@@ -53,3 +53,22 @@ form { float:right; color:var(--blue) }
 @media(min-width:760px) {
   main { max-width:510px; box-shadow:0 0 60px #16233b12 }
 }
+
+.places, #lookup, #walking:not([hidden]) { display:flex; gap:8px; align-items:center; justify-content:space-between }
+.places { margin-top:12px }
+.places button { flex:1; background:#edf5ff; color:#0752be; border-radius:12px; font-size:clamp(13px,3.4cqw,16px); font-weight:600; min-height:46px; padding:6px }
+#notice:empty { display:none }
+#notice,.leg,#walking,.hint { font-size:13px; color:#475468; overflow-wrap:anywhere }
+.leg { padding:9px 4px 0; line-height:1.45 }
+.leg strong { font-size:14px; color:#162c50 }
+.controls { margin-bottom:10px }
+#last { padding:0 4px 9px }
+#walking { margin-bottom:8px; font-size:12px }
+#clear { color:var(--blue); flex:none; min-height:38px }
+#lookup { float:none; margin-top:18px }
+#query { font:inherit; font-size:16px; border:1px solid var(--border); padding:10px; border-radius:10px; min-width:0; flex:1 }
+#lookup button,#results button { min-height:44px }
+#results button { display:block; width:100%; text-align:left; color:var(--blue); border-top:1px solid var(--border); padding:10px 0 }
+#search a { font-size:12px }
+#resultTitle { font-weight:600 }
+[hidden] { display:none!important }

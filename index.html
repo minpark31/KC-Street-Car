@@ -40,10 +40,21 @@
     </section>
     <section class="planner">
       <h2><svg viewBox="0 0 24 24"><use href="#route"/></svg>Plan a Trip</h2>
+      <div class="places">
+        <button id="locate">◎ Use current location</button>
+        <button id="find">＋ Final destination</button>
+      </div>
+      <p id="notice" role="status"></p>
+      <div id="first" class="leg" hidden></div>
       <div class="controls">
         <label><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>From<select id="origin"></select></label>
         <label><svg viewBox="0 0 24 24"><use href="#pin"/></svg>To<select id="destination"></select></label>
         <button id="reverse" aria-label="Reverse trip direction"><svg viewBox="0 0 24 24"><path d="M7 20V4L2 9m5-5 5 5m5-5v16l-5-5m5 5 5-5"/></svg></button>
+      </div>
+      <div id="last" class="leg" hidden></div>
+      <div id="walking" hidden>
+        <span id="walkInfo"></span>
+        <button id="clear">Clear walks</button>
       </div>
       <div class="metrics" aria-label="DEMO trip summary">
         <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l4 3"/></svg>Wait<b id="wait"></b></div>
@@ -60,7 +71,19 @@
     <a href="https://kcstreetcar.org/route/"><svg viewBox="0 0 24 24"><path d="M1 5l7-3 8 3 7-3v17l-7 3-8-3-7 3ZM8 2v17m8-14v17"/></svg>Map</a>
     <button id="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-width="3" d="M7 12h.1m5 0h.1m5 0h.1"/></svg>More</button>
   </nav>
-  <dialog aria-labelledby="title">
+  <dialog id="search" aria-labelledby="searchTitle">
+    <form method="dialog"><button>Cancel</button></form>
+    <h2 id="searchTitle">Final destination</h2>
+    <form id="lookup">
+      <input type="search" id="query" aria-label="Place or address in Kansas City" placeholder="Place or KC address" required maxlength="150">
+      <button>Search</button>
+    </form>
+    <p class="hint">Search sends your entry to Photon (OpenStreetMap). GPS stays on this device. You can also enter latitude, longitude locally.</p>
+    <p id="resultTitle" role="status"></p>
+    <div id="results"></div>
+    <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+  </dialog>
+  <dialog id="details" aria-labelledby="title">
     <form method="dialog"><button>Done</button></form>
     <h2 id="title"></h2>
     <ol></ol>

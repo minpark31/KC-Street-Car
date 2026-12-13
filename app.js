@@ -26,10 +26,15 @@ function renderTimes() {
   byId("clock").textContent = wait;
   byId("then").textContent = "Then " + (wait + 7) + " min   •   " + (wait + 15) + " min";
   // Fictional two-minute segments. Destination choices start one stop ahead.
-  const ride = 2 * (to.selectedIndex + 1);
-  byId("wait").textContent = wait + " min";
+  const ride = walkOnly ? 0 : 2 * (to.selectedIndex + 1);
+  // Skip cars that leave before the boarding walk finishes.
+  let boarding = wait;
+  if (firstWalk * 60 > remaining) boarding += 7;
+  while (firstWalk * 60 > remaining + (boarding - wait) * 60) boarding += 8;
+  const platformWait = walkOnly ? 0 : boarding - firstWalk;
+  byId("wait").textContent = platformWait + " min";
   byId("ride").textContent = ride + " min";
-  byId("total").textContent = wait + ride + " min";
+  byId("total").textContent = firstWalk + platformWait + ride + lastWalk + " min";
 }
 
 function startTrip(destination) {
@@ -58,6 +63,10 @@ const miles = {
 
 function updateTrip() {
   const stops = to.selectedIndex + 1;
+  const points = platforms[direction];
+  firstWalk = startPoint ? walkMinutes(distance(startPoint.coords, points[from.selectedIndex])) : 0;
+  lastWalk = endPoint ? walkMinutes(distance(endPoint.coords, points[from.selectedIndex + stops])) : 0;
+  showWalks();
   const path = miles[direction];
   const length = path[from.selectedIndex + stops] - path[from.selectedIndex];
   byId("pair").textContent = from.value + " – " + to.value;
@@ -77,6 +86,7 @@ function oppositeStop(name) {
 }
 
 byId("reverse").onclick = () => {
+  [startPoint, endPoint] = [endPoint, startPoint];
   const next = direction === "north" ? "south" : "north";
   chooseDirection(next, oppositeStop(to.value), oppositeStop(from.value));
 };
@@ -90,7 +100,7 @@ byId("station").onchange = event => {
 from.onchange = () => startTrip(to.value);
 to.onchange = updateTrip;
 
-const dialog = document.querySelector("dialog");
+const dialog = byId("details");
 const list = dialog.querySelector("ol");
 byId("stops").onclick = () => {
   byId("title").textContent = direction === "north" ? "Northbound stops" : "Southbound stops";
@@ -108,6 +118,236 @@ byId("more").onclick = () => {
   list.hidden = true;
   byId("about").hidden = false;
   dialog.showModal();
+};
+
+
+// Direction-specific platform coordinates in route order from RideKC GTFS.
+const platforms = {
+  north: [
+    [39.035832, -94.584119],
+    [39.041626, -94.586367],
+    [39.045936, -94.586609],
+    [39.049567, -94.586426],
+    [39.056776, -94.586006],
+    [39.06407, -94.585558],
+    [39.071313, -94.585195],
+    [39.078482, -94.584421],
+    [39.08445, -94.583924],
+    [39.09058, -94.583569],
+    [39.094764, -94.583375],
+    [39.097126, -94.583248],
+    [39.100125, -94.583101],
+    [39.103362, -94.583036],
+    [39.105249, -94.582915],
+    [39.108477, -94.581756],
+    [39.110619, -94.581039],
+    [39.117173, -94.572115]
+  ],
+  south: [
+    [39.117173, -94.572115],
+    [39.110246, -94.581659],
+    [39.108848, -94.584417],
+    [39.105236, -94.583146],
+    [39.10305, -94.583139],
+    [39.099829, -94.583256],
+    [39.096872, -94.583399],
+    [39.094329, -94.58353],
+    [39.090282, -94.58372],
+    [39.084903, -94.584179],
+    [39.078566, -94.584645],
+    [39.070761, -94.585426],
+    [39.063441, -94.585788],
+    [39.055969, -94.586212],
+    [39.049071, -94.586639],
+    [39.045893, -94.586873],
+    [39.041626, -94.586367],
+    [39.035832, -94.584119]
+  ],
+};
+let startPoint = null;
+let endPoint = null;
+let firstWalk = 0;
+let lastWalk = 0;
+let walkOnly = false;
+let gpsRequest = 0;
+
+function distance([lat, lon], [y, x]) {
+  // Local tangent-plane distance in meters around Kansas City.
+  return Math.hypot((lat - y) * 111000, (lon - x) * 86500);
+}
+
+function nearLine(point) {
+  return platforms.north.some(stop => distance(point, stop) < 16000);
+}
+
+function walkMinutes(meters) {
+  return Math.ceil(meters / 80);
+}
+
+function leg(id, name, minutes, description) {
+  const element = byId(id);
+  element.hidden = !name;
+  const title = document.createElement("strong");
+  title.textContent = name;
+  element.replaceChildren(title, document.createElement("br"), "Walk ~" + minutes + " min " + description);
+}
+
+function showWalks() {
+  const active = startPoint || endPoint;
+  byId("walking").hidden = !active;
+  byId("walkInfo").textContent = "Walks included · Straight-line estimates, 3 mph";
+  byId("locate").textContent = startPoint?.name === "Current location" ? "◎ Refresh location" : "◎ Use current location";
+  byId("find").textContent = endPoint ? "Change destination" : "＋ Final destination";
+  document.querySelector(".arrival").hidden = walkOnly;
+  document.querySelector(".journey").hidden = walkOnly;
+  byId("reverse").disabled = walkOnly;
+  if (walkOnly) {
+    byId("first").hidden = true;
+    leg("last", endPoint?.name || to.value, lastWalk, "directly · Same nearest station");
+    return;
+  }
+  leg("first", startPoint?.name, firstWalk, "to " + from.value);
+  leg("last", endPoint?.name, lastWalk, "from " + to.value);
+}
+
+function planWalks() {
+  byId("notice").textContent = "";
+  // Keep manual endpoints fixed and compare only valid directional platform pairs.
+  let best;
+  for (const [key, stops] of Object.entries(routes)) {
+    const points = platforms[key];
+    for (let i = 0; i < stops.length; i++) {
+      if (!startPoint && stops[i] !== from.value) continue;
+      for (let j = i; j < stops.length; j++) {
+        if (!endPoint && stops[j] !== to.value) continue;
+        const a = startPoint ? distance(startPoint.coords, points[i]) : 0;
+        const b = endPoint ? distance(endPoint.coords, points[j]) : 0;
+        if (!best || a + b < best.score) {
+          best = { key, i, j, score: a + b };
+        }
+      }
+    }
+  }
+  const { key, i, j } = best;
+  walkOnly = i === j;
+  if (walkOnly) {
+    const point = platforms[key][i];
+    firstWalk = 0;
+    lastWalk = walkMinutes(distance(startPoint?.coords || point, endPoint?.coords || point));
+    byId("notice").textContent = "Both ends are closest to " + routes[key][i] + ". No streetcar needed.";
+    document.querySelector(".controls").hidden = true;
+    showWalks();
+    renderTimes();
+    return;
+  }
+  document.querySelector(".controls").hidden = false;
+  chooseDirection(key, routes[key][i], routes[key][j]);
+}
+
+function resetWalks() {
+  gpsRequest++;
+  byId("locate").disabled = false;
+  startPoint = endPoint = null;
+  firstWalk = lastWalk = 0;
+  walkOnly = false;
+  byId("notice").textContent = "";
+  document.querySelector(".controls").hidden = false;
+  showWalks();
+  renderTimes();
+}
+byId("clear").onclick = resetWalks;
+
+byId("locate").onclick = () => {
+  const request = ++gpsRequest;
+  const status = byId("notice");
+  function failed() {
+    if (request !== gpsRequest) return;
+    byId("locate").disabled = false;
+    status.textContent = "Location unavailable. Allow location in your browser or choose a From station manually.";
+  }
+  if (!navigator.geolocation) return failed();
+  byId("locate").disabled = true;
+  status.textContent = "Finding your location…";
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    if (request !== gpsRequest) return;
+    byId("locate").disabled = false;
+    const point = [coords.latitude, coords.longitude];
+    if (!nearLine(point)) {
+      status.textContent = "Outside the KC Streetcar area. Choose a From station manually.";
+      return;
+    }
+    if (endPoint?.name === "Current location") endPoint = null;
+    startPoint = {name: "Current location", coords: point};
+    planWalks();
+    if (coords.accuracy > 200) status.textContent += " Location accuracy is low. Check your station.";
+  }, failed, {enableHighAccuracy:true, timeout:12000, maximumAge:30000});
+};
+
+const search = byId("search");
+const input = byId("query");
+const resultTitle = byId("resultTitle");
+const landmarks = [
+  { name:"Nelson-Atkins Museum of Art", coords:[39.0449664,-94.5809582] },
+  { name:"T-Mobile Center", coords:[39.0973,-94.5803] },
+  { name:"Crown Center", coords:[39.0823,-94.5821] },
+  { name:"Kauffman Center for the Performing Arts", coords:[39.094,-94.5876] }
+];
+let lookup;
+
+function suggestions(places, title) {
+  resultTitle.textContent = title;
+  byId("results").replaceChildren(...places.map(place => {
+    const button = document.createElement("button");
+    button.textContent = place.name;
+    button.onclick = () => {
+      endPoint = place;
+      search.close();
+      planWalks();
+    };
+    return button;
+  }));
+}
+byId("find").onclick = () => {
+  input.value = "";
+  suggestions(landmarks, "Popular places");
+  search.showModal();
+};
+search.onclose = () => lookup?.abort();
+byId("lookup").onsubmit = async event => {
+  event.preventDefault();
+  lookup?.abort();
+  const query = input.value.trim();
+  if (!query) return;
+  const coordinates = query.split(",").map(Number);
+  if (coordinates.length === 2 && coordinates.every(Number.isFinite)) {
+    const valid = nearLine(coordinates);
+    suggestions(valid ? [{name:query, coords:coordinates}] : [], valid ? "Choose destination" : "Outside the KC Streetcar area.");
+    return;
+  }
+  const controller = new AbortController();
+  lookup = controller;
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  suggestions([], "Searching Kansas City…");
+  try {
+    const params = new URLSearchParams({q:query,lat:"39.08",lon:"-94.58",limit:"8"});
+    const response = await fetch("https://photon.komoot.io/api/?" + params, {
+      signal:controller.signal, referrerPolicy:"no-referrer"
+    });
+    if (!response.ok) throw Error("Search unavailable");
+    const data = await response.json();
+    if (lookup !== controller) return;
+    const places = data.features.map(({geometry,properties:p}) => {
+      const [lon,lat] = geometry.coordinates;
+      const street = [p.housenumber,p.street].filter(Boolean).join(" ");
+      const name = [...new Set([p.name,street,p.city,p.state].filter(Boolean))].join(", ");
+      return {name,coords:[lat,lon]};
+    }).filter(place => place.name && nearLine(place.coords));
+    suggestions(places.length ? places : landmarks, places.length ? "Choose destination" : "No nearby matches. Try another address or a popular place.");
+  } catch {
+    if (lookup === controller) suggestions(landmarks,"Search unavailable. Choose a place or enter coordinates.");
+  } finally {
+    clearTimeout(timeout);
+  }
 };
 
 chooseDirection("north", "Union Station", "River Market");
