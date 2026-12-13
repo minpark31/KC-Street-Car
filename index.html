@@ -76,20 +76,32 @@
     <h2 id="stopHeading"></h2>
     <ol id="stopList"></ol>
   </section></article>
-  <article id="view-map" hidden><section>
-    <h2>Route map</h2>
-    <p id="routeCaption"></p>
-    <div id="streetMap" aria-label="KC Streetcar route and stops"></div>
-    <div class="places">
-      <button id="track">Track my location</button>
-      <button id="fit">Show trip</button>
+  <article id="view-map" hidden>
+    <div class="canvas">
+      <div id="streetMap" aria-label="KC Streetcar route and stops"></div>
+      <button id="mapSearch"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search destinations</span></button>
+      <button id="center" aria-label="Recenter on my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button>
     </div>
-    <p id="guidance" role="status">Track your phone to check direction and reroute automatically.</p>
-    <a id="directions" target="_blank" rel="noopener noreferrer" hidden>Walking directions ↗</a>
-    <p class="hint">Blue shows your ride. Dashes connect walking endpoints, not sidewalks. GPS guidance is approximate. Tracking stops when you leave Map. OpenStreetMap receives requests for the area shown.</p>
-    <p id="tileWarning" hidden>Street tiles unavailable. Route and stops still shown.</p>
-    <a href="https://kcstreetcar.org/route/">Official street map ↗</a>
-  </section></article>
+    <section id="sheet">
+      <button id="expand" aria-expanded="false" aria-controls="steps">
+        <span id="mapTime"></span><span class="badge">DEMO</span><span id="caret">⌃</span>
+      </button>
+      <h2 id="routeCaption"></h2>
+      <p id="guidance" role="status">Tap a stop or drop a pin to plan a trip.</p>
+      <div class="places">
+        <button id="track">Track my location</button>
+        <button id="fit">Show trip</button>
+      </div>
+      <a id="directions" target="_blank" rel="noopener noreferrer" hidden>Walking directions ↗</a>
+      <p id="tileWarning" hidden>Street tiles unavailable. Route and stops still shown.</p>
+      <div id="steps" hidden>
+        <ol id="itinerary"></ol>
+        <a id="google" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>
+        <p class="hint">Blue shows your ride. Dashed walks are straight-line estimates. GPS guidance stops when you leave Map. OpenStreetMap receives requests for the area shown. Opening Google Maps shares the destination.</p>
+        <a href="https://kcstreetcar.org/route/">Official street map ↗</a>
+      </div>
+    </section>
+  </article>
   <article id="view-more" hidden><section>
     <h2>About this demo</h2>
     <div id="about">

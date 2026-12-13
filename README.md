@@ -49,3 +49,7 @@ The blue path follows the selected section of the RideKC STCR shape in tracks.js
 Guidance compares remaining distance along the route (or distance to the final walking destination) with the best recent progress. Three readings at least three seconds apart and more than 85 meters or three accuracy radii behind trigger a new trip from the current position. Fixes older than 30 seconds or less accurate than 50 meters are rejected. Detours and GPS drift can cause false alerts. This cannot identify a vehicle or guarantee the correct platform. Follow posted signs and use marked crossings. Arrival times remain simulated.
 
 Leaflet 1.9.4 is bundled under its BSD license in vendor/LICENSE. OpenStreetMap receives tile requests revealing the viewed area and IP address. GPS calculations run in the browser. See the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) before scaling. No live vehicle feed is used.
+
+### Using the full-screen map
+
+Search at the top or tap a stop or point on the map and choose **Start here** or **Directions here**. Pan to pause automatic centering, pinch or use the zoom controls, and tap the target icon to start or resume following the phone. **Show trip** frames the route while GPS checks continue. Expand the time panel to review the trip steps. **Open in Google Maps** passes the destination to Google for a separate transit or walking route. Google may suggest different stops or times.

@@ -12,10 +12,14 @@ function openMap() {
       maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     }).on("tileerror", () => { byId("tileWarning").hidden = false; }).addTo(streetMap);
     overlay = L.layerGroup().addTo(streetMap);
+    setupMapControls();
     streetMap.on("dragstart", () => { follow = false; });
     byId("fit").onclick = () => {
       follow = false;
-      streetMap.fitBounds(tripBounds, {padding:[36,36],maxZoom:16});
+      streetMap.fitBounds(tripBounds, {
+        paddingTopLeft:[window.innerWidth >= 760 ? 360 : 42, 86],
+        paddingBottomRight:[46,48], maxZoom:16, animate:false
+      });
     };
     byId("track").onclick = () => watchId === null ? startTracking() : stopTracking();
   }
@@ -44,22 +48,24 @@ function paintTrip() {
     if (startPoint) line([start,boarding],walk);
     if (endPoint) line([exitStop,target],walk);
   }
-  function mark(point, label, color, permanent, side) {
+  function mark(point, label, color, permanent, side, name = label) {
     const text = document.createElement("span");
     text.textContent = label;
-    L.circleMarker(point, {radius:permanent ? 7 : 4, color:"white",weight:2,
-      fillColor:color,fillOpacity:1}).bindTooltip(text,{permanent,direction:side}).addTo(overlay);
+    L.circleMarker(point, {bubblingMouseEvents:false, radius:permanent ? 8 : 6, color:"white",weight:2,
+      fillColor:color,fillOpacity:1}).bindTooltip(text,{permanent,direction:side})
+      .on("click", () => selectPin(point, name)).addTo(overlay);
   }
   platforms[direction].forEach((point,k) => {
     const endpoint = !walkOnly && (k === i || k === j);
     const name = routes[direction][k];
     mark(point,endpoint ? (k === i ? "Board" : "Exit") : name,
-      !walkOnly && k >= i && k <= j ? "#075bdc" : "#667489",endpoint,k===i?"left":"right");
+      !walkOnly && k >= i && k <= j ? "#075bdc" : "#667489",endpoint,k===i?"left":"right",name);
   });
   if (startPoint) mark(start,"Start","#702fc8",false,"top");
   if (endPoint) mark(target,endPoint.name,"#702fc8",false,"top");
   if (walkOnly) byId("routeCaption").textContent = "Direct walk · " + (endPoint?.name || to.value);
   tripBounds = L.latLngBounds(fit);
+  updatePanel();
   byId("fit").click();
   bestRemaining = Infinity;
   deviations = 0;
@@ -79,7 +85,7 @@ function stopTracking() {
   accuracyRing?.remove();
   byId("track").textContent = "Track my location";
   byId("directions").hidden = true;
-  message("Track your phone to check direction and reroute automatically.");
+  message("Tap a stop or drop a pin to plan a trip.");
 }
 
 function startTracking() {
@@ -122,7 +128,10 @@ function guide({coords,timestamp}) {
   accuracyRing ??= L.circle(here,{weight:1,fillOpacity:0.12});
   accuracyRing.setLatLng(here).setRadius(coords.accuracy).addTo(streetMap);
   userDot.setLatLng(here).addTo(streetMap).bringToFront();
-  if (follow) streetMap.setView(here,16,{animate:false});
+  if (follow) {
+    if (lastSample === -Infinity) streetMap.setView(here,16,{animate:false});
+    else streetMap.panTo(here,{animate:false});
+  }
   if (timestamp - lastSample < 3000) return;
   lastSample = timestamp;
 
@@ -172,4 +181,83 @@ function guide({coords,timestamp}) {
     nearest < 65 ? "Check that you’re heading " + bound + " toward " + to.value :
     "Head to " + from.value + " for the " + bound + " streetcar to " + to.value;
   message((rerouted ? "Possible wrong direction. Route updated. " : "") + instruction + ".",rerouted);
+}
+
+function setupMapControls() {
+  new ResizeObserver(() => {
+    if (!byId("view-map").hidden) streetMap.invalidateSize({animate:false});
+  }).observe(byId("streetMap"));
+  streetMap.on("click", ({latlng}) => selectPin([latlng.lat,latlng.lng], "Dropped pin"));
+  byId("mapSearch").onclick = () => byId("find").click();
+  byId("center").onclick = () => {
+    if (watchId === null) return startTracking();
+    follow = true;
+    if (userDot && streetMap.hasLayer(userDot)) {
+      streetMap.setView(userDot.getLatLng(),16);
+    } else message("Waiting for GPS…");
+  };
+  byId("expand").onclick = () => {
+    const steps = byId("steps");
+    steps.hidden = !steps.hidden;
+    byId("expand").setAttribute("aria-expanded",String(!steps.hidden));
+    byId("sheet").scrollTop = 0;
+    streetMap.invalidateSize({animate:false});
+    if (!follow) byId("fit").click();
+  };
+}
+
+function updateSteps() {
+  const items = [];
+  if (firstWalk) items.push("Walk to " + from.value + " · " + firstWalk + " min");
+  if (!walkOnly) {
+    items.push("Wait at " + from.value + " · " + byId("wait").textContent);
+    items.push("Ride " + (direction === "north" ? "northbound" : "southbound") +
+      " to " + to.value + " · " + byId("distance").textContent + " · " + byId("ride").textContent);
+  }
+  if (lastWalk || walkOnly) items.push("Walk to " + (endPoint?.name || to.value) + " · " + lastWalk + " min");
+  const list = byId("itinerary");
+  if (list.dataset.summary === items.join("|")) return;
+  list.dataset.summary = items.join("|");
+  list.replaceChildren(...items.map(text => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    return li;
+  }));
+}
+
+function updatePanel() {
+  byId("mapSearch").querySelector("span").textContent = endPoint?.name || "Search destinations";
+  byId("google").href = "https://www.google.com/maps/dir/?api=1&destination=" +
+    target.join(",") + "&travelmode=" + (walkOnly ? "walking" : "transit");
+  updateSteps();
+}
+
+function refreshMapPlan() {
+  streetMap.closePopup();
+  byId("directions").hidden = true;
+  rerouted = false;
+  drawRoute();
+  paintTrip();
+  message(watchId === null ? "Tap a stop or drop a pin to plan a trip." : "Route updated. Tracking your location.");
+}
+
+function selectPin(coords, name) {
+  follow = false;
+  const panel = document.createElement("div");
+  panel.textContent = name === "Dropped pin" ? name + " · " + coords.map(x=>x.toFixed(4)).join(", ") : name;
+  if (nearLine(coords)) {
+    for (const destination of [true,false]) {
+      const button = document.createElement("button");
+      button.textContent = destination ? "Directions here" : "Start here";
+      button.onclick = () => {
+        const place = {name,coords};
+        if (destination) endPoint = place;
+        else startPoint = place;
+        planWalks();
+        refreshMapPlan();
+      };
+      panel.append(button);
+    }
+  } else panel.textContent = "Outside the KC Streetcar area.";
+  L.popup({autoPanPaddingTopLeft:[12,72]}).setLatLng(coords).setContent(panel).openOn(streetMap);
 }

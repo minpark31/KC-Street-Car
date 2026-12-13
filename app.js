@@ -35,6 +35,8 @@ function renderTimes() {
   byId("wait").textContent = platformWait + " min";
   byId("ride").textContent = ride + " min";
   byId("total").textContent = firstWalk + platformWait + ride + lastWalk + " min";
+  byId("mapTime").textContent = byId("total").textContent;
+  if (!byId("view-map").hidden) updateSteps();
 }
 
 function startTrip(destination) {
@@ -340,6 +342,7 @@ function suggestions(places, title) {
       endPoint = place;
       search.close();
       planWalks();
+      if (!byId("view-map").hidden) refreshMapPlan();
     };
     return button;
   }));
