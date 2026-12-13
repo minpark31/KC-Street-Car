@@ -56,7 +56,7 @@ Search at the top or tap a stop or point on the map and choose **Start here** or
 
 ### Guided trip
 
-Select a final place, choose Map → Start tracking, allow location and keep Map open with the screen awake. This is an optional foreground feature. Ordinary tracking does not enable external pedestrian routing. The phone can suspend updates in the background. Check posted signs and vehicle announcements.
+Select a final place, choose Map → Navigation, allow location and keep Map open with the screen awake. This is an optional foreground feature. Ordinary tracking does not enable external pedestrian routing. The phone can suspend updates in the background. Check posted signs and vehicle announcements.
 
 1. Follow the purple walking line and the current maneuver. The walking list opens automatically and follows your progress. The banner shows the distance and next maneuver. The browser requests pedestrian directions from the public [FOSSGIS OSRM service](https://routing.openstreetmap.de/) using OpenStreetMap data. It sends the current fix and walking target for each new route or recalculation. No key is required for low-volume testing. Use a dedicated routing provider for production. The public service can fail or be unavailable. Google Maps is offered as a fallback.
 2. Tap **I’m on board** when boarding. GPS can also infer boarding from movement along the selected route after reaching the station. Near the previous stop the app shows an alert and attempts speech and vibration, subject to browser and device support. A one-stop ride alerts immediately on boarding. Alerts depend on GPS, not streetcar telemetry.
