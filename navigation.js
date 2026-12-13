@@ -42,12 +42,6 @@ function paintTrip() {
   const line = (coords, options) => L.polyline(coords, {interactive:false,...options}).addTo(overlay);
   line(points, {color:"#78889f",weight:4});
   if (path.length) line(path, {color:"#075bdc",weight:6});
-  const walk = {color:"#702fc8",weight:4,dashArray:"4 8"};
-  if (walkOnly) line([start,target],walk);
-  else {
-    if (startPoint) line([start,boarding],walk);
-    if (endPoint) line([exitStop,target],walk);
-  }
   function mark(point, label, color, permanent, side, name = label) {
     const text = document.createElement("span");
     text.textContent = label;

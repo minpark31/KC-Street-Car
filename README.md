@@ -44,7 +44,7 @@ The two walking rows show distance and rounded minutes separately. For example, 
 
 Open Map and tap **Track my location**. Allow location and keep Map visible. The blue dot follows the device. Drag to stop centering or use Show trip for the overview. Stop tracking or leave Map to release the GPS watch. A recalculated trip keeps its new origin until changed or cleared.
 
-The blue path follows the selected section of the RideKC STCR shape in tracks.js. Gray shows the remaining line. Dashed connectors are approximate. Tap a station for its name. Walking directions opens Google Maps with the target coordinates only when selected.
+The blue path follows the selected section of the RideKC STCR shape in tracks.js. Gray shows the remaining line. The solid purple line shows the active walking route during navigation. Tap a station for its name. Walking directions opens Google Maps with the target coordinates only when selected.
 
 Guidance compares remaining distance along the route (or distance to the final walking destination) with the best recent progress. Three readings at least three seconds apart and more than 85 meters or three accuracy radii behind trigger a new trip from the current position. Fixes older than 30 seconds or less accurate than 50 meters are rejected. Detours and GPS drift can cause false alerts. This cannot identify a vehicle or guarantee the correct platform. Follow posted signs and use marked crossings. Arrival times remain simulated.
 
