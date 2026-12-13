@@ -3,111 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kansas City Streetcar · Demo arrivals</title>
-  <style>
-    * { box-sizing: border-box }
-    body {
-      margin: 0;
-      background: #f5f5f7;
-      color: #1d1d1f;
-      font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    main { max-width: 600px; margin: auto; padding: clamp(24px, 8vh, 88px) 20px }
-    header, article, .brand, .direction { display: flex; align-items: center }
-    header, article { justify-content: space-between; gap: 10px }
-    .brand { gap: 9px; font-weight: 650; letter-spacing: -.4px }
-    svg { background: #006cdf; border-radius: 10px; padding: 6px; width: 36px; height: 36px }
-    .badge { background: #fff0ce; color: #794500; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 20px }
-    h1 { margin: 40px 0 24px; font-size: clamp(34px, 7vw, 46px); letter-spacing: -.05em; line-height: 1.1 }
-    label, p, footer { color: #606067; font-size: 14px }
-    label { display: block; margin: 0 0 6px 3px; font-weight: 600 }
-    select {
-      width: 100%; font: inherit; font-weight: 600; color: inherit;
-      background: white; border: 1px solid #dcdce1; border-radius: 14px;
-      padding: 14px; cursor: pointer;
-    }
-    select:focus-visible { outline: 3px solid #007aff; outline-offset: 3px }
-    section { margin: 24px 0 }
-    article {
-      background: white; padding: clamp(16px, 4vw, 26px); border-radius: 24px;
-      box-shadow: 0 4px 18px #15294a08; margin-bottom: 14px;
-    }
-    h2, p { margin: 0 }
-    h2 { font-size: 19px; letter-spacing: -.5px }
-    .direction { gap: 8px; margin-bottom: 5px }
-    .arrow { background: #eaf3ff; color: #0062cc; border-radius: 50%; width: 27px; text-align: center }
-    .eta { text-align: right; font-variant-numeric: tabular-nums }
-    strong { font-size: 20px; color: #0062cc }
-    b { font-size: clamp(46px, 10vw, 62px); line-height: 1.1; letter-spacing: -.06em }
-    footer { text-align: center }
-    @media (max-width: 380px) {
-      header, article { flex-wrap: wrap }
-      h2 { font-size: 16px }
-      p { font-size: 13px }
-      .brand { font-size: 14px }
-      .badge { font-size: 12px }
-    }
-  </style>
+  <title>KC Streetcar · DEMO trip planner</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <div class="brand">
-        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-          <rect x="5" y="4" width="14" height="15" rx="4"/>
-          <path d="M9 1.5h6M12 2v2M5 12h14M8 15.5h1M15 15.5h1M9 19l-3 3M15 19l3 3"/>
-        </svg>
-        KC Streetcar
-      </div>
-      <span class="badge">Demo data · Not live</span>
-    </header>
-    <h1>Next arrivals</h1>
-    <label for="stop">Streetcar stop</label>
-    <select id="stop"></select>
-    <section aria-label="Sample arrivals" aria-live="polite" aria-atomic="true">
-      <article>
-        <div>
-          <h2 class="direction"><span class="arrow" aria-hidden="true">↑</span>Northbound</h2>
-          <p>Toward River Market</p>
-        </div>
-        <div class="eta" id="north"></div>
-      </article>
-      <article>
-        <div>
-          <h2 class="direction"><span class="arrow" aria-hidden="true">↓</span>Southbound</h2>
-          <p>Toward UMKC</p>
-        </div>
-        <div class="eta" id="south"></div>
-      </article>
-    </section>
-    <footer>Sample times only. These arrivals don’t update.</footer>
-    <noscript>Enable JavaScript to view the demo.</noscript>
-  </main>
-  <script>
-    const stops = [
-      { name: "Power & Light", north: [9, 21, 33], south: [2, 14, 26] },
-      { name: "Kauffman Center", north: [7, 19, 31], south: [4, 16, 28] },
-      { name: "Crossroads", north: [5, 17, 29], south: [6, 18, 30] },
-      { name: "Union Station", north: [3, 15, 27], south: [8, 20, 32] },
-      { name: "Liberty Memorial", north: [1, 13, 25], south: [10, 22, 34] }
-    ];
-
-    const picker = document.querySelector("#stop");
-    for (const stop of stops) {
-      picker.add(new Option(stop.name, stop.name, false, stop.name === "Union Station"));
-    }
-
-    function showArrivals() {
-      const stop = stops[picker.selectedIndex];
-      for (const direction of ["north", "south"]) {
-        const [next, second, third] = stop[direction];
-        document.getElementById(direction).innerHTML =
-          `<strong><b>${next}</b> min</strong><p>Then ${second} &amp; ${third} min</p>`;
-      }
-    }
-
-    picker.addEventListener("change", showArrivals);
-    showArrivals();
-  </script>
+<main>
+  <header>
+    <h1 class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="15" rx="4"/>
+        <path d="M9 1.5h6M12 2v2M5 12h14M8 15.5h1M15 15.5h1M9 19l-3 3M15 19l3 3"/>
+      </svg>
+      KC Streetcar
+    </h1>
+    <span class="badge">DEMO</span>
+  </header>
+  <section class="hero" aria-labelledby="next">
+    <img class="scene" src="streetcar.svg" alt="">
+    <h2 id="next">Next arrival · DEMO</h2>
+    <div id="clock" role="timer" aria-label="Demo minutes and seconds">--:--</div>
+    <p id="station"></p>
+  </section>
+  <nav aria-label="Direction">
+    <button id="north" aria-pressed="true">↑ Northbound</button>
+    <button id="south" aria-pressed="false">↓ Southbound</button>
+  </nav>
+  <section class="trip" aria-label="Choose your trip">
+    <label>From<select id="origin"></select></label>
+    <label>To<select id="destination"></select></label>
+  </section>
+  <section class="summary" aria-labelledby="summary">
+    <div class="row">
+      <h2 id="summary">Trip summary</h2>
+      <span class="badge">DEMO</span>
+    </div>
+    <div class="metrics">
+      <div>Waiting<b id="wait"></b></div>
+      <div>Riding<b id="ride"></b></div>
+      <div>Total<b id="total"></b></div>
+    </div>
+  </section>
+  <footer>
+    <p>DEMO · Simulated times only. No real-time data.</p>
+    <a href="https://kcstreetcar.org/route/">Official route map</a>
+  </footer>
+  <noscript>Enable JavaScript to use this demo.</noscript>
+</main>
 </body>
 </html>
