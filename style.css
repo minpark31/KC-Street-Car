@@ -124,3 +124,15 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
   #view-map { position:relative }
   #sheet { position:absolute; left:16px; bottom:26px; width:330px; border-radius:22px; max-height:55dvh }
 }
+
+#sheet .places { flex-wrap:wrap }
+#sheet #navigate { background:#075bdc; color:white; flex-basis:100%; min-height:42px }
+#sheet #track { background:#edf5ff; color:#0752be }
+#sheet #phase { background:#075bdc; color:white; flex:2 }
+#privacy { margin:8px 0 0; font-size:12px }
+#stopAlert { background:#fff0cb; color:#713700; font-weight:700; border-radius:12px; padding:10px; margin:6px 0 }
+#turns { margin-top:10px }
+#turns summary { color:#0752be; cursor:pointer; padding:6px 0 }
+#turns li { margin:6px 0 }
+#turns [aria-current=step] { font-weight:bold; color:#0752be; background:transparent }
+#sheet:has(#stopAlert:not([hidden])) { max-height:60dvh }

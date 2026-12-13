@@ -36,7 +36,7 @@ Use HTTPS or localhost for the optional browser location prompt. Tap **Use curre
 
 The app compares RideKC GTFS platform coordinates across valid directional trips and minimizes combined straight-line walking distance. A manual endpoint stays fixed. Changing a station recalculates the walks. If both endpoints match one station, the planner suggests a direct walk. Points more than about 10 miles from the line are excluded.
 
-Walk estimates assume 80 meters per minute, rounded up. They do not account for sidewalks, crossings, accessibility or barriers. Street-level walking times would require pedestrian routing. No transit or pedestrian routing API is connected.
+Walk estimates assume 80 meters per minute, rounded up. They do not account for sidewalks, crossings, accessibility or barriers. The optional navigation mode below uses separate pedestrian routes. Trip totals remain DEMO estimates.
 
 The two walking rows show distance and rounded minutes separately. For example, 200 m to the platform and 500 m after the ride give 3 + 7 = 10 minutes walking. With a 3-minute platform wait and a 12-minute ride the trip totals 25 minutes. Unset walking legs have no estimate and are excluded from the total.
 
@@ -48,8 +48,18 @@ The blue path follows the selected section of the RideKC STCR shape in tracks.js
 
 Guidance compares remaining distance along the route (or distance to the final walking destination) with the best recent progress. Three readings at least three seconds apart and more than 85 meters or three accuracy radii behind trigger a new trip from the current position. Fixes older than 30 seconds or less accurate than 50 meters are rejected. Detours and GPS drift can cause false alerts. This cannot identify a vehicle or guarantee the correct platform. Follow posted signs and use marked crossings. Arrival times remain simulated.
 
-Leaflet 1.9.4 is bundled under its BSD license in vendor/LICENSE. OpenStreetMap receives tile requests revealing the viewed area and IP address. GPS calculations run in the browser. See the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) before scaling. No live vehicle feed is used.
+Leaflet 1.9.4 is bundled under its BSD license in vendor/LICENSE. OpenStreetMap receives tile requests revealing the viewed area and IP address. Basic GPS tracking runs in the browser. Navigation additionally shares pedestrian endpoints as described below. See the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) before scaling. No live vehicle feed is used.
 
 ### Using the full-screen map
 
 Search at the top or tap a stop or point on the map and choose **Start here** or **Directions here**. Pan to pause automatic centering, pinch or use the zoom controls, and tap the target icon to start or resume following the phone. **Show trip** frames the route while GPS checks continue. Expand the time panel to review the trip steps. **Open in Google Maps** passes the destination to Google for a separate transit or walking route. Google may suggest different stops or times.
+
+### Guided trip
+
+Select a final place, choose Map → Start navigation, allow location and keep Map open with the screen awake. This is an optional foreground feature. Ordinary tracking does not enable external pedestrian routing. The phone can suspend updates in the background. Check posted signs and vehicle announcements.
+
+1. Follow the purple walking line and the current maneuver. Expand Walking turns for the list. The browser requests pedestrian directions from the public [FOSSGIS OSRM service](https://routing.openstreetmap.de/) using OpenStreetMap data. It sends the current fix and walking target for each new route or recalculation. No key is required for low-volume testing. Use a dedicated routing provider for production. The public service can fail or be unavailable. Google Maps is offered as a fallback.
+2. Tap **I’m on board** when boarding. GPS can also infer boarding from movement along the selected route after reaching the station. Near the previous stop the app shows an alert and attempts speech and vibration, subject to browser and device support. A one-stop ride alerts immediately on boarding. Alerts depend on GPS, not streetcar telemetry.
+3. At the exit stop the app prompts you to exit. Slow GPS readings near the platform can trigger the final walk. Tap **I’m off** to switch manually. A destination station alone ends the trip there. **End trip** or leaving Map cancels guidance.
+
+The app cannot confirm boarding or getting off. GPS errors, missing speed, stop delays and muted audio can cause early, late or missed prompts. Walking routes may lack street names or accessible crossings. Summary times remain simulated.

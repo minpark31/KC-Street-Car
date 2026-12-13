@@ -10,6 +10,7 @@
   <script defer src="tracks.js"></script>
   <script defer src="navigation.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="journey.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -87,11 +88,16 @@
         <span id="mapTime"></span><span class="badge">DEMO</span><span id="caret">⌃</span>
       </button>
       <h2 id="routeCaption"></h2>
+      <div id="stopAlert" role="alert" hidden></div>
       <p id="guidance" role="status">Tap a stop or drop a pin to plan a trip.</p>
       <div class="places">
+        <button id="navigate" aria-describedby="privacy">Start navigation</button>
+        <button id="phase" hidden></button>
         <button id="track">Track my location</button>
         <button id="fit">Show trip</button>
       </div>
+      <p class="hint" id="privacy">Navigation sends walking endpoints to routing.openstreetmap.de. Keep Map open for GPS alerts.</p>
+      <details id="turns" hidden><summary>Walking turns · OSRM</summary><ol></ol></details>
       <a id="directions" target="_blank" rel="noopener noreferrer" hidden>Walking directions ↗</a>
       <p id="tileWarning" hidden>Street tiles unavailable. Route and stops still shown.</p>
       <div id="steps" hidden>
@@ -122,7 +128,7 @@
     <form id="lookup">
       <input type="search" id="query" autofocus autocomplete="off" aria-controls="results" aria-label="Place or address in Kansas City" placeholder="Place or KC address" required maxlength="150">
     </form>
-    <p class="hint">Place searches go to Photon as you type. GPS and coordinates stay on your device.</p>
+    <p class="hint">Place searches go to Photon as you type. Navigation shares walking endpoints only when enabled.</p>
     <p id="resultTitle" role="status"></p>
     <div id="results"></div>
     <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>

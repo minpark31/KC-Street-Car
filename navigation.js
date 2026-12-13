@@ -77,6 +77,7 @@ function message(text, warning=false) {
 }
 
 function stopTracking() {
+  endJourney();
   generation++;
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
@@ -135,6 +136,7 @@ function guide({coords,timestamp}) {
   if (timestamp - lastSample < 3000) return;
   lastSample = timestamp;
 
+  if (tripGuide) return advanceJourney(here,coords);
   const gap = distance(here,target);
   if (gap < 40) {
     byId("directions").hidden = true;
@@ -233,6 +235,7 @@ function updatePanel() {
 }
 
 function refreshMapPlan() {
+  if (tripGuide) stopTracking();
   streetMap.closePopup();
   byId("directions").hidden = true;
   rerouted = false;
