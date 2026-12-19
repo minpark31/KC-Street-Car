@@ -231,7 +231,7 @@ let firstMeters = 0;
 let lastMeters = 0;
 let firstWalk = 0;
 let lastWalk = 0;
-let walkOnly = false;
+let walkOnly = false, walkingStation;
 let gpsRequest = 0;
 
 function distance([lat, lon], [y, x]) {
@@ -347,6 +347,7 @@ function planWalks() {
   walkOnly = i === j;
   if (walkOnly) {
     const point = platforms[key][i];
+    walkingStation = point;
     firstWalk = 0;
     firstMeters = 0;
     lastMeters = distance(startPoint?.coords || point, endPoint?.coords || point);

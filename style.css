@@ -161,3 +161,12 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
 }
 #tripAddresses b { color:#0757ca }
 #tripAddresses small { display:block; font-size:14px; color:#475569 }
+#mapStops { display:flex; gap:10px; margin-top:6px }
+#mapStops label { display:block; padding:3px; flex:1; min-width:0; font-size:12px; color:#515c70 }
+#mapStops label:after { display:none }
+#mapStops select { display:block; position:static; width:100%; min-height:36px; font-size:16px; color:#064eb8; background:#edf5ff; border:none; border-radius:8px; padding:4px; appearance:auto; opacity:1 }
+#sheet #previewWalk { color:#6826ad; background:#f3ecff; flex-basis:45% }
+#sheet #navigate { flex-basis:45% }
+#walkStatus { margin:5px 0; color:#6826ad }
+#mapSearch,#center { z-index:2 }
+#streetMap .leaflet-popup-content button { padding:8px 12px; min-height:44px }

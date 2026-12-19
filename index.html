@@ -91,23 +91,26 @@
         <span id="mapTime"></span><span class="badge">–</span><span id="caret">⌃</span>
       </button>
       <h2 id="routeCaption"></h2>
+      <div id="mapStops"><label>Board <select id="mapBoard"></select></label><label>Exit <select id="mapExit"></select></label></div>
       <div id="stopAlert" role="alert" hidden></div>
       <div id="streetStart" class="hint" hidden></div>
+      <p id="walkStatus" role="status" hidden></p>
       <p id="guidance" role="status">Tap a stop or drop a pin to plan a trip.</p>
       <div class="places">
-        <button id="navigate" aria-describedby="privacy">Navigation</button>
+        <button id="previewWalk" hidden aria-describedby="privacy">Walking routes</button>
+        <button id="navigate" aria-describedby="privacy">Start GPS</button>
         <button id="phase" hidden></button>
         <button id="track">GPS only</button>
         <button id="fit">Show trip</button>
       </div>
-      <p class="hint" id="privacy">Navigation gives turn-by-turn directions and sends walking endpoints to routing.openstreetmap.de. Keep Map open for GPS alerts.</p>
+      <p class="hint" id="privacy">Walking routes and Start GPS share walking endpoints with routing.openstreetmap.de. Dots show gaps only. Solid purple shows walking paths.</p>
       <details id="turns" hidden><summary>Walking turns · OSRM</summary><ol></ol></details>
       <a id="directions" target="_blank" rel="noopener noreferrer" hidden>Walking directions ↗</a>
       <p id="tileWarning" hidden>Street tiles unavailable. Route and stops still shown.</p>
       <div id="steps" hidden>
         <ol id="itinerary"></ol>
         <a id="google" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>
-        <p class="hint">Blue shows your ride. Purple shows your walking route during navigation. GPS guidance stops when you leave Map. OpenStreetMap receives requests for the area shown. Opening Google Maps shares the destination.</p>
+        <p class="hint">Blue shows your ride. Purple shows your walking route during navigation. GPS guidance stops when you leave Map. OpenStreetMap receives requests for the area shown. Opening Google Maps shares the selected endpoints.</p>
         <a href="https://kcstreetcar.org/route/">Official street map ↗</a>
       </div>
     </section>

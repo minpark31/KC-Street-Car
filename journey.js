@@ -17,6 +17,7 @@ function endJourney() {
   if (!tripGuide) return;
   clearWalking(tripGuide);
   tripGuide = null;
+  if (!byId("view-map").hidden) paintTrip();
   window.speechSynthesis?.cancel();
   byId("phase").hidden = byId("stopAlert").hidden = true;
   byId("navigate").hidden = byId("privacy").hidden = false;
@@ -40,6 +41,9 @@ function notifyRider(text) {
 byId("navigate").onclick = () => {
   if (!navigator.geolocation) return message("Location access requires HTTPS.",true);
   if (watchId !== null) stopTracking();
+  clearPreview();
+  byId("previewWalk").hidden = true;
+  byId("mapStops").hidden = true;
   tripGuide = {stage:walkOnly ? "final" : "approach", warned:false, nearBoard:false,
     first:from.selectedIndex, last:from.selectedIndex + to.selectedIndex + 1,
     index:0, offPath:0, best:Infinity, reverse:0, retry:0};
@@ -49,7 +53,7 @@ byId("navigate").onclick = () => {
   if (!byId("steps").hidden) byId("expand").click();
   byId("sheet").scrollTop = 0;
   startTracking();
-  byId("track").textContent = "End trip";
+  if (tripGuide) byId("track").textContent = "End trip";
 };
 
 byId("phase").onclick = () => {

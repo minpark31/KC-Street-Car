@@ -1,0 +1,47 @@
+import sys
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ t=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,permissions=['geolocation'],geolocation={'latitude':39.0529,'longitude':-94.5893,'accuracy':10})
+ errors=[]
+ t.on('pageerror',lambda e:errors.append(str(e)))
+ t.set_default_timeout(6000)
+ t.goto(sys.argv[1],wait_until='domcontentloaded')
+ t.tap('#manualStart')
+ t.fill('#query','39.0529,-94.5893')
+ t.tap('#results button')
+ t.tap('#find')
+ t.get_by_role('button',name='UMKC Conservatory',exact=True).tap()
+ t.tap('#map')
+ assert t.input_value('#mapBoard')=='Westport'
+ assert t.input_value('#mapExit')=='UMKC'
+ assert 'origin=39.0529' in t.get_attribute('#google','href')
+ t.select_option('#mapBoard','Southmoreland')
+ assert t.input_value('#origin')=='Southmoreland'
+ t.select_option('#mapBoard','Westport')
+ t.tap('#previewWalk')
+ t.wait_for_function("!document.querySelector('#previewWalk').disabled",timeout=27000)
+ assert "unavailable" not in t.inner_text("#walkStatus")
+ print(t.inner_text('#walkStatus'),errors,flush=True)
+ t.wait_for_timeout(1400)
+ t.screenshot(path='/tmp/mapcheck.png')
+ t.tap('#navigate')
+ t.wait_for_function("watchId !== null && userDot && streetMap.hasLayer(userDot)")
+ t.tap('#phase')
+ t.tap('#phase')
+ t.tap('#track')
+ t.tap('#fit')
+ t.locator('#streetMap').tap(position={'x':120,'y':200})
+ t.get_by_role('button',name='Start here',exact=True).tap()
+ t.tap('#mapSearch')
+ t.tap('#cancelPlace')
+ t.evaluate("() => { navigator.geolocation.watchPosition=()=>{throw Error()} }")
+ t.tap('#navigate')
+ assert 'blocked' in t.inner_text('#guidance')
+ assert t.is_visible('#navigate')
+ t.evaluate("() => { navigator.geolocation.watchPosition=(ok,fail)=>{setTimeout(()=>fail({code:3}),20);return 12} }")
+ t.tap("#navigate")
+ t.wait_for_function("document.querySelector('#guidance').textContent.includes('Retry outdoors')")
+ assert t.is_visible("#navigate")
+ assert not errors,errors
+ print('PASS')

@@ -6,7 +6,7 @@ let path, target, boarding, exitStop, finalWalk, rerouted;
 
 function openMap() {
   if (!streetMap) {
-    streetMap = L.map("streetMap", {maxZoom:19, minZoom:10, zoomSnap:0.5});
+    streetMap = L.map("streetMap", {maxZoom:19, minZoom:10, zoomSnap:0.1});
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     }).on("tileerror", () => { byId("tileWarning").hidden = false; }).addTo(streetMap);
@@ -16,8 +16,8 @@ function openMap() {
     byId("fit").onclick = () => {
       follow = false;
       streetMap.fitBounds(tripBounds, {
-        paddingTopLeft:[window.innerWidth >= 760 ? 360 : 42, 86],
-        paddingBottomRight:[46,48], maxZoom:16, animate:false
+        paddingTopLeft:[window.innerWidth >= 760 ? 375 : 70, 104],
+        paddingBottomRight:[74,58], maxZoom:16, animate:false
       });
     };
     byId("track").onclick = () => watchId === null ? startTracking() : stopTracking();
@@ -26,25 +26,83 @@ function openMap() {
   if (watchId === null) paintTrip();
 }
 
+let walkPreview;
+function clearPreview() {
+  walkPreview?.abort();
+  walkPreview = null;
+  byId("walkStatus").hidden = true;
+}
+
+function previewLegs(legs, line) {
+  clearPreview();
+  const button = byId("previewWalk");
+  const status = byId("walkStatus");
+  button.hidden = !legs.length;
+  button.disabled = false;
+  button.textContent = "Walking routes";
+  const gaps = legs.map(([a,b]) => line([a,b],{color:"#7933bd",dashArray:"2 8",weight:4}));
+  button.onclick = async () => {
+    const controller = new AbortController();
+    walkPreview = controller;
+    button.disabled = true;
+    status.hidden = false;
+    status.textContent = "Finding walking paths…";
+    const labels = [];
+    for (const [i,[a,b,label]] of legs.entries()) {
+      if (i) await new Promise(resolve=>setTimeout(resolve,1100));
+      if (controller.signal.aborted) return;
+      const pair = [a,b].map(([lat,lon])=>lon.toFixed(5)+","+lat.toFixed(5)).join(";");
+      const request = new AbortController();
+      controller.signal.addEventListener("abort",()=>request.abort(),{once:true});
+      const timer = setTimeout(()=>request.abort(),10000);
+      try {
+        const response = await fetch("https://routing.openstreetmap.de/routed-foot/route/v1/driving/"+pair+
+          "?geometries=geojson&overview=full",{signal:request.signal,referrerPolicy:"no-referrer"});
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        const route = data.routes[0];
+        if (!response.ok || !route || data.waypoints.some(p=>p.distance>75)) throw Error();
+        const coords = route.geometry.coordinates.map(([lon,lat])=>[lat,lon]);
+        const layer = line(coords,{color:"#7339ca",weight:5}).bringToBack();
+        overlay.removeLayer(gaps[i]);
+        gaps[i] = layer;
+        tripBounds.extend(layer.getBounds());
+        labels.push(label+" · "+formatDistance(route.distance));
+      } catch {
+        if (controller.signal.aborted) return;
+        labels.push(label+" unavailable");
+      } finally { clearTimeout(timer); }
+    }
+    status.textContent = labels.join(" / ");
+    button.disabled = false;
+    button.textContent = "Retry walks";
+    button.hidden = !labels.some(x=>x.endsWith("unavailable"));
+    byId("fit").click();
+  };
+}
+
 function paintTrip() {
   overlay.clearLayers();
   const {points, stations} = tracks[direction];
   const i = from.selectedIndex;
   const j = i + to.selectedIndex + 1;
-  boarding = platforms[direction][i];
-  exitStop = platforms[direction][j];
+  boarding = walkOnly ? walkingStation : platforms[direction][i];
+  exitStop = walkOnly ? walkingStation : platforms[direction][j];
   target = endPoint?.coords || exitStop;
   path = walkOnly ? [] : points.slice(stations[i], stations[j]+1);
   finalWalk = walkOnly;
   const start = startPoint?.coords || boarding;
   const fit = [start, ...path, target];
+  const legs = walkOnly ? [[start,target,"Walk"]] :
+    [[start,boarding,"To stop"],[exitStop,target,"From stop"]];
   const line = (coords, options) => L.polyline(coords, {interactive:false,...options}).addTo(overlay);
   line(points, {color:"#78889f",weight:4});
   if (path.length) line(path, {color:"#075bdc",weight:6});
+  previewLegs(legs.filter(([a,b])=>distance(a,b)>10),line);
   function mark(point, label, color, permanent, side, name = label) {
     const text = document.createElement("span");
     text.textContent = label;
-    L.circleMarker(point, {bubblingMouseEvents:false, radius:permanent ? 8 : 6, color:"white",weight:2,
+    L.circleMarker(point, {bubblingMouseEvents:false, radius:permanent ? 10 : 8, color:"white",weight:2,
       fillColor:color,fillOpacity:1}).bindTooltip(text,{permanent,direction:side})
       .on("click", () => selectPin(point, name)).addTo(overlay);
   }
@@ -52,13 +110,14 @@ function paintTrip() {
     const endpoint = !walkOnly && (k === i || k === j);
     const name = routes[direction][k];
     mark(point,endpoint ? (k === i ? "Board" : "Exit") : name,
-      !walkOnly && k >= i && k <= j ? "#075bdc" : "#667489",endpoint,k===i?"left":"right",name);
+      !walkOnly && k >= i && k <= j ? "#075bdc" : "#667489",endpoint,(k===i)===(direction==="south")?"top":"bottom",name);
   });
-  if (startPoint) mark(start,"Start","#702fc8",false,"top");
-  if (endPoint) mark(target,endPoint.name,"#702fc8",false,"top");
+  if (startPoint && (walkOnly || distance(start,boarding)>10)) mark(start,"Start","#702fc8",true,start[1]<boarding[1]?"left":"right",startPoint.name);
+  if (endPoint && (walkOnly || distance(target,exitStop)>10)) mark(target,"Finish","#702fc8",true,target[1]<exitStop[1]?"left":"right",endPoint.name);
   if (walkOnly) byId("routeCaption").textContent = "Direct walk · " + (endPoint?.name || to.value);
   tripBounds = L.latLngBounds(fit);
   updatePanel();
+  streetMap.invalidateSize({animate:false});
   byId("fit").click();
   bestRemaining = Infinity;
   deviations = 0;
@@ -78,6 +137,7 @@ function stopTracking() {
   userDot?.remove();
   accuracyRing?.remove();
   byId("track").textContent = "GPS only";
+  byId("sheet").scrollTop = 0;
   byId("directions").hidden = true;
   message("Tap a stop or drop a pin to plan a trip.");
 }
@@ -92,15 +152,22 @@ function startTracking() {
   deviations = 0;
   byId("track").textContent = "Stop tracking";
   message("Waiting for a GPS fix…");
-  watchId = navigator.geolocation.watchPosition(position => {
+  try { watchId = navigator.geolocation.watchPosition(position => {
     if (token === generation) guide(position);
   }, error => {
     if (token !== generation) return;
     if (error.code === 1) {
       stopTracking();
       message("Location denied. Allow location in browser settings and try again.",true);
-    } else message("GPS unavailable. Waiting for a new fix…",true);
-  }, {enableHighAccuracy:true,maximumAge:0,timeout:15000});
+    } else {
+      stopTracking();
+      message("GPS unavailable. Retry outdoors or use Walking routes without GPS.",true);
+    }
+  }, {enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+  } catch {
+    stopTracking();
+    message("GPS blocked. Allow location in your browser or use Walking routes.",true);
+  }
 }
 
 function guide({coords,timestamp}) {
@@ -222,7 +289,19 @@ function updateSteps() {
 
 function updatePanel() {
   byId("mapSearch").querySelector("span").textContent = endPoint?.name || "Search destinations";
-  byId("google").href = "https://www.google.com/maps/dir/?api=1&destination=" +
+  byId("mapStops").hidden = walkOnly;
+  for (const [id,source] of [["mapBoard",from],["mapExit",to]]) {
+    const select = byId(id);
+    select.replaceChildren(...Array.from(source.options,o=>o.cloneNode(true)));
+    select.value = source.value;
+    select.onchange = () => {
+      source.value = select.value;
+      source.dispatchEvent(new Event("change"));
+      refreshMapPlan();
+    };
+  }
+  byId("google").href = "https://www.google.com/maps/dir/?api=1" +
+    (startPoint ? "&origin="+startPoint.coords.join(",") : "") + "&destination=" +
     target.join(",") + "&travelmode=" + (walkOnly ? "walking" : "transit");
   updateSteps();
 }
