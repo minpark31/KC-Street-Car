@@ -420,6 +420,7 @@ const search = byId("search");
 const input = byId("query");
 const resultTitle = byId("resultTitle");
 const landmarks = [
+  { name:"UMKC Conservatory", address:"4949 Cherry St, Kansas City, MO 64110", coords:[39.03698,-94.57939], aliases:["James C. Olson Performing Arts Center","Olson PAC"] },
   { name:"Nelson-Atkins Museum of Art", coords:[39.0449664,-94.5809582] },
   { name:"T-Mobile Center", coords:[39.0973,-94.5803] },
   { name:"Crown Center", coords:[39.0823,-94.5821] },
@@ -515,7 +516,8 @@ function suggest(delay = 350) {
   }
   const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, "");
   const term = normalize(query);
-  const matches = localPlaces.filter(place => term && normalize(place.name).includes(term));
+  const matches = localPlaces.filter(place => term && [place.name, place.address, ...(place.aliases || [])].some(value => value && normalize(value).includes(term)));
+  matches.sort((a,b) => Number(normalize(b.name) === term) - Number(normalize(a.name) === term));
   suggestions(matches, matches.length ? "Select a place" :
     query.length < 2 ? "Keep typing…" : "Searching Kansas City…");
   if (query.length >= 2) pendingSearch = setTimeout(() => findNearby(query, matches), delay);
