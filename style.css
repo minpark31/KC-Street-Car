@@ -149,3 +149,15 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
 #search:not([open]) { display:none }
 #searchTitle { line-height:44px; margin:0 0 8px; font-size:19px }
 #notice { margin:0 0 8px }
+
+#tripAddresses > div:not([hidden]) {
+  display:grid;
+  grid-template-columns: 3rem minmax(0,1fr);
+  padding:10px 0;
+  border-top:1px solid #dce5f2;
+  font-size:15px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+#tripAddresses b { color:#0757ca }
+#tripAddresses small { display:block; font-size:14px; color:#475569 }

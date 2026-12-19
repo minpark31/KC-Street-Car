@@ -269,7 +269,41 @@ function leg(id, heading, detail, meters, minutes, action) {
   element.replaceChildren(title, description, value);
 }
 
+const placeAddresses = new Map([
+  ["Nelson-Atkins Museum of Art", "4525 Oak St, Kansas City, MO"],
+  ["T-Mobile Center", "1407 Grand Blvd, Kansas City, MO"],
+  ["Crown Center", "2450 Grand Blvd, Kansas City, MO"],
+  ["Kauffman Center for the Performing Arts", "1601 Broadway Blvd, Kansas City, MO"],
+  ["Union Station", "30 W Pershing Rd, Kansas City, MO"]
+]);
+
+function showAddress(row, label, point) {
+  if (row.selection === point) return;
+  row.selection = point;
+  row.hidden = !point;
+  row.replaceChildren();
+  if (!point) return;
+  const heading = document.createElement("b");
+  heading.textContent = label;
+  const value = document.createElement("span");
+  value.textContent = point.name;
+  const detail = document.createElement("small");
+  let address = point.address || placeAddresses.get(point.name);
+  if (!address && typeof nearbyStreet === "function") {
+    const street = nearbyStreet({maneuver:{location:[...point.coords].reverse()}}, 160);
+    address = street ? "Near " + street + ", Kansas City, MO" : point.coords.map(x=>x.toFixed(5)).join(", ");
+  }
+  if (address && !point.name.includes(address)) {
+    detail.textContent = address;
+    value.append(detail);
+  }
+  row.append(heading, value);
+}
+
 function showWalks() {
+  const rows = byId("tripAddresses").children;
+  showAddress(rows[0], "From", startPoint);
+  showAddress(rows[1], "To", endPoint);
   const active = startPoint || endPoint;
   byId("walking").hidden = !active;
   byId("walkInfo").textContent = "Walking: " + (firstWalk + lastWalk) + " min · " + formatDistance(firstMeters + lastMeters) +
@@ -504,7 +538,7 @@ async function findNearby(query, matches) {
       const [lon,lat] = geometry.coordinates;
       const street = [p.housenumber,p.street].filter(Boolean).join(" ");
       const name = [...new Set([p.name,street,p.city,p.state].filter(Boolean))].join(", ");
-      return {name,coords:[lat,lon]};
+      return {name,coords:[lat,lon],address:street};
     }).filter(place => place.name && nearLine(place.coords));
     if (matches.length && !places.length) return;
     const combined = [...matches, ...places.filter(place => !matches.some(local => local.name === place.name))];

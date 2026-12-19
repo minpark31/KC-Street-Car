@@ -145,7 +145,7 @@ function advanceJourney(here,coords) {
 
 // OSRM may leave a sidewalk unnamed. Use a nearby centerline as a
 // landmark only, favoring roads aligned with the outgoing walking step.
-function nearbyStreet(step) {
+function nearbyStreet(step, radius = 36) {
   const [lon,lat] = step.maneuver.location;
   const angle = step.maneuver.bearing_after * Math.PI / 180;
   let best = Infinity, name = "";
@@ -153,8 +153,8 @@ function nearbyStreet(step) {
     for (const line of lines) {
       for (let i=1; i<line.length; i++) {
         const [x,y] = line[i-1], [u,v] = line[i];
-        if (lon < Math.min(x,u)-0.0005 || lon > Math.max(x,u)+0.0005 ||
-            lat < Math.min(y,v)-0.0004 || lat > Math.max(y,v)+0.0004) continue;
+        if (lon < Math.min(x,u)-radius/85000 || lon > Math.max(x,u)+radius/85000 ||
+            lat < Math.min(y,v)-radius/110000 || lat > Math.max(y,v)+radius/110000) continue;
         const dx = (u-x)*86500, dy = (v-y)*111000;
         const length = Math.hypot(dx,dy);
         if (!length) continue;
@@ -162,8 +162,8 @@ function nearbyStreet(step) {
         const t = Math.max(0, Math.min(1,(a*dx+b*dy)/(length*length)));
         const meters = Math.hypot(a-t*dx,b-t*dy);
         const skew = Math.abs(dx*Math.cos(angle)-dy*Math.sin(angle))/length;
-        const score = meters + 17*skew;
-        if (meters <= 36 && score < best) {
+        const score = meters + (Number.isFinite(angle) ? 17*skew : 0);
+        if (meters <= radius && score < best) {
           name = street;
           best = score;
         }
