@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KC Streetcar · DEMO trip planner</title>
+  <title>KC Streetcar · Trip planner</title>
   <link rel="stylesheet" href="vendor/leaflet.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="vendor/leaflet.js"></script>
@@ -31,9 +31,9 @@
   <article id="view-home">
     <section class="arrival">
       <svg class="marker" viewBox="0 0 24 24"><use href="#pin"/></svg>
-      <span class="badge">DEMO</span>
+      <span class="badge">–</span>
       <div class="location">
-        Next Streetcar at
+        Next departure at
         <div class="picker"><select id="station" aria-label="Next streetcar at"></select></div>
         <div class="picker direction"><select id="direction" aria-label="Direction">
           <option value="north">Northbound</option><option value="south">Southbound</option>
@@ -50,6 +50,7 @@
         <button id="locate">◎ Use current location</button>
         <button id="find">＋ Final destination</button>
       </div>
+      <button id="manualStart">Enter starting point</button>
       <p id="notice" role="status"></p>
 
       <div class="controls">
@@ -65,14 +66,14 @@
         <span id="walkInfo"></span>
         <button id="clear">Clear walks</button>
       </div>
-      <div class="metrics" aria-label="DEMO trip summary">
+      <div class="metrics" aria-label="Trip summary">
         <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l4 3"/></svg>Wait<b id="wait"></b></div>
         <div><svg viewBox="0 0 24 24"><use href="#train"/></svg>Ride<b id="ride"></b></div>
         <div><svg viewBox="0 0 24 24"><use href="#route"/></svg>Total<b id="total"></b></div>
       </div>
       <div class="journey"><span id="pair"></span><span id="distance"></span></div>
     </section>
-    <small>DEMO · All arrival and trip times are simulated.</small>
+    <small id="source">Checking Swiftly…</small>
   </article>
   <article id="view-stops" hidden><section>
     <h2 id="stopHeading"></h2>
@@ -86,7 +87,7 @@
     </div>
     <section id="sheet">
       <button id="expand" aria-expanded="false" aria-controls="steps">
-        <span id="mapTime"></span><span class="badge">DEMO</span><span id="caret">⌃</span>
+        <span id="mapTime"></span><span class="badge">–</span><span id="caret">⌃</span>
       </button>
       <h2 id="routeCaption"></h2>
       <div id="stopAlert" role="alert" hidden></div>
@@ -111,9 +112,9 @@
     </section>
   </article>
   <article id="view-more" hidden><section>
-    <h2>About this demo</h2>
+    <h2>About KC Streetcar</h2>
     <div id="about">
-      <p>DEMO · Times are fictional. The countdown stops at zero. Change the origin or direction to restart it.</p>
+      <p>Swiftly · Route 601. Arrows show live streetcars by direction. Missing predictions are shown as a dash.</p>
       <p>Full-length trips serve City Market northbound and Delaware southbound. Reversing a trip substitutes the corresponding loop stop.</p>
       <a href="https://kcstreetcar.org/">Official service information</a>
     </div>
@@ -125,17 +126,19 @@
     <button id="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-width="3" d="M7 12h.1m5 0h.1m5 0h.1"/></svg>More</button>
   </nav>
   <dialog id="search" aria-labelledby="searchTitle">
-    <form method="dialog"><button>Cancel</button></form>
+    <button id="cancelPlace">Cancel</button>
     <h2 id="searchTitle">Final destination</h2>
     <form id="lookup">
-      <input type="search" id="query" autofocus autocomplete="off" aria-controls="results" aria-label="Place or address in Kansas City" placeholder="Place or KC address" required maxlength="150">
+      <input type="search" id="query" autofocus autocomplete="off" aria-controls="results" aria-label="Place or address in Kansas City" placeholder="Place or KC address" required maxlength="150" enterkeyhint="search">
+      <button>Search</button>
     </form>
+    <button id="pickMap">Choose on map</button>
     <p class="hint">Place searches go to Photon as you type. Navigation shares walking endpoints only when enabled.</p>
     <p id="resultTitle" role="status"></p>
     <div id="results"></div>
     <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
   </dialog>
-  <noscript>Enable JavaScript to use this demo.</noscript>
+  <noscript>Enable JavaScript to use this app.</noscript>
 </main>
 </body>
 </html>

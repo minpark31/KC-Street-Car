@@ -1,26 +1,26 @@
 # KC Streetcar ETA
 
-**DEMO only.** All countdowns and travel times are simulated. Use the [official KC Streetcar site](https://kcstreetcar.org/) for service information.
+Live Swiftly predictions for KCATA route 601. Check [official service information](https://kcstreetcar.org/) before travel.
 
-Serve the repository root over HTTPS or localhost. No build or API key is required. Keep the bundled Leaflet files in vendor/ alongside the app files.
+Install with `python -m pip install -r requirements.txt` in a virtual environment. Run `python server.py` and enter the key at the hidden prompt or provide SWIFTLY_API_KEY through a secret manager. Open http://localhost:3000. Use HTTPS for remote GPS. Keep the preview private.
 
-## Plan a sample trip
+## Plan a trip
 
 Choose northbound toward Riverfront or southbound toward UMKC. Changing direction reverses the trip, substituting the opposite loop stop where necessary. Only downstream destinations are available. Changing the origin keeps the destination when possible, otherwise it selects the next stop.
 
-The whole-minute countdown starts with a fictional delay based on direction and origin. It stops at zero. The following two sample arrivals are seven and fifteen minutes later. Change origin or direction to start a new demo. Waiting rounds up to whole minutes. Riding assumes two minutes per stop interval. Total includes both selected walks, the wait after reaching the platform and the ride. The simulation skips missed departures, repeating eight-minute intervals after the second departure.
+The countdown shows the next departures at the selected platform. Trip totals use the first reachable departure with a prediction at the destination, plus both walks. Missing estimates appear as dashes.
 
 ## Route data
 
-The two full-length stop sequences in `app.js` were checked against the [KC Streetcar route map](https://kcstreetcar.org/route/) and [RideKC static GTFS](https://ridekc.org/static-gtfs) (route STCR, ID 601 in the checked feed). Each serves 18 stops. Northbound serves City Market and southbound serves Delaware. This demo omits short trips, service hours, disruptions and temporary reroutes.
+The two full-length stop sequences in `app.js` were checked against the [KC Streetcar route map](https://kcstreetcar.org/route/) and [RideKC static GTFS](https://ridekc.org/static-gtfs) (route STCR, ID 601 in the checked feed). Each serves 18 stops. Northbound serves City Market and southbound serves Delaware.
 
 ## Real-time integration
 
-[RideKC Open Data](https://ridekc.org/open-data/) provides static GTFS. It does not establish a real-time endpoint or authentication policy for this app. Confirm access to STCR predictions (GTFS Realtime Trip Updates or equivalent), terms, credentials, refresh limits and browser CORS support with RideKC or KC Streetcar. Keep any private key on a server. Match trips and stop IDs to current GTFS, check timestamps and cancellations, and show unavailable data when predictions are stale or missing. Keep simulated values labeled DEMO.
+The server reads Swiftly trip updates and vehicle positions for kcata, caching results for 15 seconds per process. Use one instance for the shared 180 requests per 15 minutes quota. Data expires after 90 seconds. Recheck platformIds against RideKC static GTFS after changes.
 
 ## Checks
 
-Test at 320, 390, 768 and 1280 pixels. Switch directions and verify the loop stops. Choose the penultimate origin and confirm a single destination and two minutes of riding. Check that the waiting and total times decrease together and the timer stops at zero.
+Check both directions, walking time, live vehicle markers and unavailable predictions. Run `node tests/walking.cjs` for walking tests.
 
 ## Interface
 
@@ -67,3 +67,7 @@ The app cannot confirm boarding or getting off. GPS errors, missing speed, stop 
 ### Street names
 
 The walking banner and turn list use street names from the pedestrian route. For unnamed paths, the app labels a nearby street as a landmark when available. This lookup runs locally against streets.js, a simplified extract of [2025 US Census TIGER/Line Jackson County roads](https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_29095_roads.zip) around the streetcar corridor. It considers road segments within 36 meters, favoring alignment with the walk. Nearby names are approximate and may differ from signage.
+
+## Render beta
+
+Create a Blueprint from this branch using render.yaml. Enter SWIFTLY_API_KEY in Render’s secret prompt. The free service sleeps after 15 idle minutes. Check /api/live after startup for recent trip and car timestamps. A successful homepage health check alone only indicates that the server is running.

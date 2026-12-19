@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: kc-streetcar-beta
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /
+    envVars:
+      - key: SWIFTLY_API_KEY
+        sync: false

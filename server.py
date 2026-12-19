@@ -1,0 +1,100 @@
+"""Single-process Swiftly proxy and static app server."""
+import getpass
+import json
+import os
+import threading
+import time
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+from google.transit.gtfs_realtime_pb2 import FeedMessage
+
+ROOT = Path(__file__).resolve().parent
+ASSETS = {'/index.html', '/style.css', '/skyline.webp', '/streetcar.svg',
+          '/app.js', '/journey.js', '/navigation.js', '/streets.js', '/tracks.js',
+          '/vendor/leaflet.js', '/vendor/leaflet.css'}
+lock = threading.Lock()
+cache = {}
+
+
+def read_feed(kind, key):
+    url = 'https://api.goswift.ly/real-time/kcata/gtfs-rt-' + kind
+    with urlopen(Request(url, headers={'Authorization': key}), timeout=6) as response:
+        feed = FeedMessage.FromString(response.read())
+    now = time.time()
+    stamp = feed.header.timestamp
+    if not -30 <= now - stamp <= 90:
+        return []
+    rows = []
+    for entity in feed.entity:
+        item = entity.trip_update if kind == 'trip-updates' else entity.vehicle
+        trip = item.trip
+        if (entity.is_deleted or trip.route_id != '601' or
+                trip.schedule_relationship in (3, 7) or not trip.HasField('direction_id')):
+            continue
+        updated = min(stamp, item.timestamp or stamp)
+        if not -30 <= now - updated <= 90:
+            continue
+        row = dict(direction=trip.direction_id, updated=updated)
+        if kind == 'trip-updates':
+            stops = {}
+            for s in item.stop_time_update:
+                if s.schedule_relationship in (1, 2):
+                    continue
+                arr, dep = s.arrival.time, s.departure.time
+                if arr or dep:
+                    stops[s.stop_id] = [arr or dep, dep or arr]
+            if stops:
+                rows.append(dict(row, stops=stops))
+        elif item.HasField('position'):
+            rows.append(dict(row, lat=item.position.latitude, lon=item.position.longitude))
+    return rows
+
+
+def snapshot():
+    with lock:
+        if time.monotonic() >= cache.get('expires', 0):
+            for name, kind in [('trips', 'trip-updates'), ('cars', 'vehicle-positions')]:
+                try:
+                    cache[name] = read_feed(kind, key)
+                except Exception as error:
+                    print(kind, type(error).__name__, flush=True)
+                    cache[name] = []
+            cache['expires'] = time.monotonic() + 15
+        return json.dumps(dict(trips=cache['trips'], cars=cache['cars'], now=time.time())).encode()
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def send_head(self):
+        self.path = self.path.split('?')[0]
+        if self.path == '/':
+            self.path = '/index.html'
+        if self.path not in ASSETS:
+            self.send_error(404)
+            return
+        return super().send_head()
+
+    def do_GET(self):
+        if self.path != '/api/live':
+            return super().do_GET()
+        body = snapshot()
+        self.send_response(200)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+if __name__ == '__main__':
+    os.chdir(ROOT)
+    hosted = bool(os.getenv("RENDER"))
+    key = os.getenv("SWIFTLY_API_KEY")
+    if not key and not hosted:
+        key = getpass.getpass("Swiftly key: ")
+    if not key or not key.strip():
+        raise SystemExit("Configure SWIFTLY_API_KEY in the service environment.")
+    key = key.strip()
+    host = "0.0.0.0" if hosted else "127.0.0.1"
+    ThreadingHTTPServer((host, int(os.getenv("PORT", "3000"))), Handler).serve_forever()

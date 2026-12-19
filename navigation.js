@@ -1,4 +1,3 @@
-// Map and guidance use device positions only. No vehicle feed is involved.
 let streetMap, overlay, userDot, accuracyRing, tripBounds;
 let watchId = null;
 let generation = 0;
@@ -249,7 +248,7 @@ function selectPin(coords, name) {
       button.onclick = () => {
         const place = {name,coords};
         if (destination) endPoint = place;
-        else startPoint = place;
+        else { cancelLocation(); startPoint = place; }
         planWalks();
         refreshMapPlan();
       };
