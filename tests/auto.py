@@ -7,6 +7,8 @@ with sync_playwright() as p:
  t.goto(sys.argv[1],wait_until='domcontentloaded')
  t.tap('#find')
  t.get_by_role('button',name='UMKC Conservatory',exact=True).tap()
+ t.wait_for_function("!!startPoint")
+ t.tap("#viewRoute")
  t.wait_for_selector('#mapBoard')
  assert t.input_value('#mapBoard')=='Art Museums'
  assert t.input_value('#mapExit')=='UMKC'

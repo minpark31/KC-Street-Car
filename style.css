@@ -21,7 +21,7 @@ select { appearance:none; text-overflow:ellipsis; width:100%; min-width:0; paddi
 .picker:after,label:after { content:""; width:7px; height:7px; border:solid var(--gray); border-width:0 1.7px 1.7px 0; transform:rotate(45deg); position:absolute; right:3px; top:34%; pointer-events:none }
 .countdown { font-size:3.8cqw; color:var(--gray) }
 [role=timer] { color:var(--blue); font-size:13cqw; font-weight:650; line-height:1.04; letter-spacing:-.055em; margin-bottom:1cqw }
-strong { font-size:16cqw }
+#clock { font-size:16cqw }
 #then { white-space:pre }
 .planner { margin-top:3.5cqw; padding:2.8cqw 3.5cqw 3.2cqw }
 h2 { font-size:clamp(16px,4cqw,20px) }
@@ -41,7 +41,7 @@ b { display:block; font-size:6cqw; letter-spacing:-.04em; color:#111; margin-top
 .journey { display:flex; align-items:center; justify-content:space-between; gap:6px; margin:3cqw 1cqw 0; font-size:clamp(11px,2.9cqw,15px) }
 #distance { white-space:nowrap; color:var(--gray) }
 #pair:before { content:""; display:block; width:24cqw; height:12px; margin-bottom:4px; background:radial-gradient(circle at 6px,white 3px,var(--blue) 3.5px 5px,transparent 6px),radial-gradient(circle at calc(100% - 6px),white 3px,var(--blue) 3.5px 5px,transparent 6px),linear-gradient(var(--blue),var(--blue)) center/calc(100% - 12px) 2px no-repeat }
-small { display:block; text-align:center; color:var(--gray); padding:12px 0 }
+#source { display:block; text-align:center; color:var(--gray); padding:12px 0 }
 nav { display:flex; justify-content:space-around; padding:7px 2cqw max(8px,env(safe-area-inset-bottom)); margin-top:auto; background:white; border-top:1px solid #eee }
 nav>* { text-align:center; color:#42454e; text-decoration:none; width:21%; padding:5px 0; font-size:13px }
 nav svg { display:block; margin:0 auto 3px; width:22px; height:22px }
@@ -149,16 +149,6 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
 #searchTitle { line-height:44px; margin:0 0 8px; font-size:19px }
 #notice { margin:0 0 8px }
 
-#tripAddresses > div:not([hidden]) {
-  display:grid;
-  grid-template-columns: 3rem minmax(0,1fr);
-  padding:10px 0;
-  border-top:1px solid #dce5f2;
-  font-size:15px;
-  line-height:1.4;
-  overflow-wrap:anywhere;
-}
-#tripAddresses b { color:#0757ca }
 #tripAddresses small { display:block; font-size:14px; color:#475569 }
 #mapStops { display:flex; gap:10px; margin-top:6px }
 #mapStops label { display:block; padding:3px; flex:1; min-width:0; font-size:12px; color:#515c70 }
@@ -169,7 +159,7 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
 #walkStatus { margin:5px 0; color:#6826ad }
 #mapSearch,#center { z-index:2 }
 #streetMap .leaflet-popup-content button { padding:8px 12px; min-height:44px }
-#find,#sheet #navigate { background:#075bdc; color:white; min-height:48px; font-size:18px }
+#sheet #navigate { background:#075bdc; color:white; min-height:48px; font-size:18px }
 #sheet #navigate { flex-basis:100% }
 .startOptions { display:flex; justify-content:space-between; gap:8px }
 #locate,#editStart { font-size:14px; color:#0752be; font-weight:600; min-height:36px }
@@ -210,7 +200,7 @@ nav button,#editStart,#manualStart,#locate { min-height:44px }
 #streetMap .leaflet-bottom { bottom:var(--cover,0px) }
 #streetMap .leaflet-control-zoom a { width:44px; height:44px; line-height:44px }
 #sheet .places { gap:7px }
-#sheet #navigate,#find { border-radius:15px; font-weight:650; box-shadow:0 3px 10px #075bdc20 }
+#sheet #navigate { border-radius:15px; font-weight:650; box-shadow:0 3px 10px #075bdc20 }
 #sheet #navigate { order:-1 }
 #guidance,#walkStatus { margin:4px 0 8px }
 #sheet #privacy { margin:10px 0 0 }
@@ -321,3 +311,43 @@ main:has(#view-map:not([hidden])) nav { position:absolute; inset:auto 0 0; will-
  .station-name.shown { transition:opacity .16s ease-out }
 }
 .station-name.transfer { max-width:116px; white-space:normal; width:max-content; text-align:center; text-wrap:balance }
+
+/* Trip planner */
+.planTitle,#segments,#segments span,#routeDetails summary { display:flex; align-items:center }
+.planTitle,#segments { justify-content:space-between }
+.planTitle h2 { font-size:clamp(23px,6.3cqw,29px) }
+.planTitle #reverse { border:0; color:#43495b; font-size:19px }
+#tripAddresses { position:relative; margin-bottom:12px }
+#tripAddresses button {
+ position:relative; display:grid; grid-template-columns:26px minmax(0,1fr) 14px;
+ align-items:center; gap:10px; text-align:left; width:100%; min-height:66px;
+ color:#111521; font-size:clamp(15px,4.1cqw,18px); font-weight:650; letter-spacing:-.02em
+}
+#tripAddresses span { padding:12px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere }
+#tripAddresses small { margin-top:4px; font-weight:400; letter-spacing:0 }
+#tripAddresses button:before {
+ content:""; justify-self:center; box-sizing:border-box; width:17px; height:17px;
+ border:3px solid var(--blue); border-radius:50%; background:white; z-index:1
+}
+#tripAddresses #find:before { border-width:6px; border-bottom-right-radius:2px; transform:rotate(45deg) }
+#tripAddresses:before { content:""; position:absolute; left:12px; top:25%; bottom:25%; border-left:2px dotted var(--blue) }
+#tripAddresses button:after,#routeDetails summary:after,#segments span:before {
+ content:""; width:8px; height:8px; border:solid #586173; border-width:2px 2px 0 0; transform:rotate(45deg)
+}
+#notice:empty { display:none }
+#locate,#useHere { min-height:44px; margin-right:10px; color:var(--blue); font-weight:600 }
+#routeDetails summary { list-style:none; cursor:pointer; gap:12px; background:#eaf2ff; border-radius:14px; padding:13px 16px; font-weight:650; font-size:16px }
+#routeDetails summary::-webkit-details-marker { display:none }
+#routeDetails summary svg { flex:none; color:var(--blue); width:24px; height:24px }
+#routeDetails summary:after { margin-left:auto; flex:none }
+#routeDetails[open] summary:after { transform:rotate(135deg) }
+#routeDetails .controls { grid-template-columns:minmax(0,1fr) }
+#segments { padding:15px 5px; margin-bottom:15px; border-bottom:1px solid var(--border); font-size:clamp(12px,3.65cqw,16px); gap:4px; flex-wrap:wrap }
+#segments span { gap:1cqw }
+#segments svg { width:1.5em; height:1.5em }
+#segments span:before { display:none; width:6px; height:6px; border-color:#828899; margin-right:2cqw }
+#segments span:not([hidden]) ~ span:not([hidden]):before { display:block }
+#viewRoute { background:var(--blue); color:white; width:100%; min-height:48px; border-radius:14px; font-weight:650; font-size:18px }
+#viewRoute:disabled { opacity:.55; cursor:wait }
+#tripAddresses small { text-wrap:pretty }
+#routeDetails summary:active { background:#dceafe }

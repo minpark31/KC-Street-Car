@@ -7,6 +7,7 @@ with sync_playwright() as p:
     page.set_default_timeout(10000)
     page.goto(sys.argv[1], wait_until='domcontentloaded')
     page.evaluate('navigator.geolocation.getCurrentPosition = ok => window.gps = ok')
+    page.tap("summary")
     page.select_option("#origin","Westport")
     page.tap('#find')
     page.get_by_role('button', name='UMKC Conservatory', exact=True).tap()
@@ -22,6 +23,7 @@ with sync_playwright() as p:
     page.tap('#manualStart')
     page.fill('#query','39.0529,-94.5893')
     page.tap('#results button')
+    page.tap("#viewRoute")
     assert page.is_visible('#view-map') and page.input_value('#mapExit') == 'UMKC'
     page.tap('#planner')
     assert page.is_hidden('#stationPreview')

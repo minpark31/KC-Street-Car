@@ -149,7 +149,7 @@ function renderTimes() {
   const wait = walkOnly ? 0 : trip ? minutes(trip.depart-now)-firstWalk : null;
   const ride = walkOnly ? 0 : trip ? minutes(trip.arrive-trip.depart) : null;
   const total = ride===null ? null : firstWalk+wait+ride+lastWalk;
-  for (const [id,value] of Object.entries({wait,ride,total,mapTime:total}))
+  for (const [id,value] of Object.entries({wait,ride,rideTime:ride,total,mapTime:total}))
     byId(id).textContent = value===null ? "–" : value+" min";
   document.querySelector(".arrival .badge").textContent = trips.length?"LIVE":"–";
   document.querySelector("#view-map .badge").textContent = walkOnly?"WALK":trip?"LIVE":"–";
@@ -206,9 +206,18 @@ function oppositeStop(name) {
 }
 
 byId("reverse").onclick = () => {
+  cancelLocation();
+  const rows = [...byId("tripAddresses").children];
+  const old = rows.map(row=>row.offsetTop);
   [startPoint, endPoint] = [endPoint, startPoint];
   const next = direction === "north" ? "south" : "north";
-  chooseDirection(next, oppositeStop(to.value), oppositeStop(from.value));
+  if (walkOnly) planWalks();
+  else chooseDirection(next, oppositeStop(to.value), oppositeStop(from.value));
+  if (!reduced.matches) rows.forEach((row,i)=>{
+    const delta=old[1-i]-row.offsetTop;
+    row.querySelector("span").animate([{opacity:.2,transform:"translateY("+delta+"px)"},{opacity:1,transform:"none"}],
+      {duration:280,easing:"cubic-bezier(.2,.8,.3,1)"});
+  });
 };
 byId("direction").onchange = event => {
   if (event.target.value !== direction) byId("reverse").click();
@@ -355,13 +364,12 @@ const placeAddresses = new Map([
 function showAddress(row, label, point) {
   if (row.selection === point) return;
   row.selection = point;
-  row.hidden = !point;
   row.replaceChildren();
-  if (!point) return;
-  const heading = document.createElement("b");
-  heading.textContent = label;
   const value = document.createElement("span");
-  value.textContent = point.name;
+  value.textContent = point?.name || (label==="From" ? "Choose starting point" : "Where to?");
+  row.setAttribute("aria-label",label+" · "+value.textContent);
+  row.append(value);
+  if (!point) return;
   const detail = document.createElement("small");
   let address = point.address || placeAddresses.get(point.name);
   if (!address && typeof nearbyStreet === "function") {
@@ -372,7 +380,7 @@ function showAddress(row, label, point) {
     detail.textContent = address;
     value.append(detail);
   }
-  row.append(heading, value);
+  if (detail.textContent) row.setAttribute("aria-label",label+" · "+point.name+", "+address);
 }
 
 function showWalks() {
@@ -388,10 +396,19 @@ function showWalks() {
   byId("walkInfo").textContent = "Walking: " + (firstWalk + lastWalk) + " min · " + formatDistance(firstMeters + lastMeters) +
     " total. Approximate at 3 mph.";
   byId("locate").textContent = startPoint?.name === "Current location" ? "◎ Refresh location" : "◎ Use current location";
-  byId("find").textContent = endPoint ? "Change destination" : "Where to?";
+  byId("locate").hidden = !!startPoint;
+  byId("stationPair").textContent = walkOnly ? "Direct walk" : from.value+" → "+to.value;
+
+  for (const [id,minutes] of [["walkIn",firstWalk],["walkOut",lastWalk]]) {
+    const el=byId(id);
+    el.textContent=minutes+" min";
+    el.parentElement.hidden=id==="walkIn" ? walkOnly || !minutes : !walkOnly && !minutes;
+  }
+  byId("rideTime").parentElement.hidden=walkOnly;
+  byId("reverse").disabled=walkOnly && !(startPoint && endPoint);
   document.querySelector(".arrival").hidden = walkOnly;
   document.querySelector(".journey").hidden = walkOnly;
-  byId("reverse").disabled = walkOnly;
+
   if (walkOnly) {
     byId("first").hidden = true;
     leg("last", "Direct walk", (startPoint?.name || from.value) + " → " +
@@ -442,6 +459,7 @@ function planWalks() {
 }
 
 function resetWalks() {
+  byId("viewRoute").disabled=false;
   gpsRequest++;
   byId("locate").disabled = false;
   startPoint = endPoint = null;
@@ -455,6 +473,7 @@ function resetWalks() {
 byId("clear").onclick = resetWalks;
 
 function cancelLocation() {
+  byId("viewRoute").disabled=false;
   gpsRequest++;
   byId("locate").disabled = false;
 }
@@ -473,9 +492,15 @@ function selectedTrip(destination) {
   }
   planWalks();
   if (!byId("view-map").hidden) refreshMapPlan();
-  else if (endPoint && startPoint) byId("map").click();
+
 }
 
+byId("viewRoute").onclick = () => {
+  cancelLocation();
+  byId("routeDetails").open=false;
+  byId("map").click();
+};
+byId("useHere").onclick = () => { closePlace(); locateStart(); };
 byId("editStart").onclick = () => openPlace(true);
 byId("locate").onclick = () => locateStart();
 function locateStart() {
@@ -493,16 +518,17 @@ function locateStart() {
     const reason = error?.code === 1 ? "Location blocked. Allow location for this site in Safari or your browser."
       : error?.code === 3 ? "GPS timed out." : "GPS is unavailable in this browser.";
     showWalks();
-    status.textContent = reason + " Tap Enter starting point to use an address or map pin.";
+    status.textContent = reason + " Tap Choose starting point to use an address or map pin.";
   }
   byId("locate").disabled = true;
+  byId("viewRoute").disabled=true;
   status.textContent = "Finding your location…";
   function found({coords}) {
     if (!finish()) return;
     const point = [coords.latitude, coords.longitude];
     if (!nearLine(point)) {
       showWalks();
-      status.textContent = "Outside the KC Streetcar area. Tap Enter starting point to plan from Kansas City.";
+      status.textContent = "Outside the KC Streetcar area. Tap Choose starting point to plan from Kansas City.";
       return;
     }
     if (endPoint?.name === "Current location") endPoint = null;
@@ -511,7 +537,7 @@ function locateStart() {
     if (!walkOnly) status.textContent = "Location found. Board at " + from.value + ".";
     if (coords.accuracy > 200) status.textContent += " Low GPS accuracy. Check your station.";
     if (!byId("view-map").hidden) refreshMapPlan();
-    else if (endPoint) byId("map").click();
+
   }
   try {
     navigator.geolocation.getCurrentPosition(found, failed, {enableHighAccuracy:true, timeout:12000, maximumAge:30000});
@@ -567,6 +593,7 @@ function openPlace(start) {
     byId("notice").textContent = "";
   }
   choosingStart = start;
+  byId("useHere").hidden = !start;
   byId("searchTitle").textContent = start ? "Starting point" : "Final destination";
   input.value = "";
   suggestions(landmarks, "Popular places");
@@ -666,6 +693,6 @@ if (new URLSearchParams(location.search).get("trip")==="museum-umkc") {
   window.addEventListener("DOMContentLoaded",()=>{
     startPoint=landmarks.find(p=>p.name==="Nelson-Atkins Museum of Art");
     endPoint=landmarks.find(p=>p.name==="UMKC Conservatory");
-    if (startPoint && endPoint) selectedTrip(true);
+    if (startPoint && endPoint) { selectedTrip(true); byId("viewRoute").click(); }
   });
 }

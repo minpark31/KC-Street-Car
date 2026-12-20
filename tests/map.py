@@ -12,6 +12,7 @@ with sync_playwright() as p:
  t.tap('#results button')
  t.tap('#find')
  t.get_by_role('button',name='UMKC Conservatory',exact=True).tap()
+ t.tap("#viewRoute")
  assert t.is_visible('#view-map')
  assert t.input_value('#mapBoard')=='Westport'
  assert t.input_value('#mapExit')=='UMKC'

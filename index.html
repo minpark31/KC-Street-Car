@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>KC Streetcar · Trip planner</title>
-  <link rel="manifest" href="manifest.webmanifest?v=touch122">
-  <link rel="apple-touch-icon" href="icon-180.png?v=touch122">
+  <link rel="manifest" href="manifest.webmanifest?v=touch13">
+  <link rel="apple-touch-icon" href="icon-180.png?v=touch13">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="KC Streetcar">
   <meta name="theme-color" content="#075bdc">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=touch122">
+  <link rel="stylesheet" href="style.css?v=touch13">
   <script defer src="vendor/leaflet.js"></script>
   <script defer src="tracks.js"></script>
-  <script defer src="motion.js?v=touch122"></script>
-  <script defer src="navigation.js?v=touch122"></script>
-  <script defer src="app.js?v=touch122"></script>
+  <script defer src="motion.js?v=touch13"></script>
+  <script defer src="navigation.js?v=touch13"></script>
+  <script defer src="app.js?v=touch13"></script>
   <script defer src="streets.js"></script>
-  <script defer src="journey.js?v=touch122"></script>
+  <script defer src="journey.js?v=touch13"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -51,21 +51,21 @@
       </div>
     </section>
     <section class="planner">
-      <h2><svg viewBox="0 0 24 24"><use href="#route"/></svg>Plan a Trip</h2>
-      <div class="places">
-        <button id="find">Where to?</button>
+      <div class="planTitle"><h2>Plan a Trip</h2><button id="reverse" aria-label="Reverse trip direction"><svg viewBox="0 0 24 24"><path d="M7 20V4L2 9m5-5 5 5m5-5v16l-5-5m5 5 5-5"/></svg></button></div>
+      <div id="tripAddresses" aria-live="polite">
+        <button id="manualStart"></button>
+        <button id="find"></button>
       </div>
-      <div class="startOptions"><button id="locate">◎ Use current location</button>
-        <button id="manualStart">Enter starting point</button></div>
-      <p class="hint">Choose a destination to use your location or enter a start first. Walking endpoints go to routing.openstreetmap.de.</p>
-      <div id="tripAddresses" aria-live="polite"><div hidden></div><div hidden></div></div>
+      <button id="locate"></button>
       <p id="notice" role="status"></p>
       <p id="stationPreview" class="hint" hidden></p>
 
+      <details id="routeDetails">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#train"/></svg><span id="stationPair"></span></summary>
       <div class="controls">
-        <label><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>From<select id="origin"></select></label>
-        <label><svg viewBox="0 0 24 24"><use href="#pin"/></svg>To<select id="destination"></select></label>
-        <button id="reverse" aria-label="Reverse trip direction"><svg viewBox="0 0 24 24"><path d="M7 20V4L2 9m5-5 5 5m5-5v16l-5-5m5 5 5-5"/></svg></button>
+        <label><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>Board<select id="origin"></select></label>
+        <label><svg viewBox="0 0 24 24"><use href="#pin"/></svg>Exit<select id="destination"></select></label>
+
       </div>
       <div class="walks" aria-label="Walking estimates">
         <div id="first" class="leg"></div>
@@ -81,6 +81,13 @@
         <div><svg viewBox="0 0 24 24"><use href="#route"/></svg>Total<b id="total"></b></div>
       </div>
       <div class="journey"><span id="pair"></span><span id="distance"></span></div>
+      </details>
+      <div id="segments">
+        <span aria-label="Walk to station"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="3" r="1.6" fill="currentColor"/><path d="M6 13l1-4 5-3 3 5 4 2M12 6l-2 9 5 2 2 5M10 15l-2 4-4 3"/></svg><strong id="walkIn"></strong></span>
+        <span aria-label="Streetcar ride"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#train"/></svg><strong id="rideTime"></strong></span>
+        <span aria-label="Final walk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="3" r="1.6" fill="currentColor"/><path d="M6 13l1-4 5-3 3 5 4 2M12 6l-2 9 5 2 2 5M10 15l-2 4-4 3"/></svg><strong id="walkOut"></strong></span>
+      </div>
+      <button id="viewRoute">View route</button>
     </section>
     <small id="source">Checking Swiftly…</small>
   </article>
@@ -128,7 +135,7 @@
     </section>
   </article>
   <article id="view-more" hidden><section>
-    <h2>About KC Streetcar</h2><p>Touch 1.2.2</p>
+    <h2>About KC Streetcar</h2><p>Touch 1.3</p>
     <div id="about">
       <p>Swiftly · Route 601. Blue streetcars point north, purple ones south. Missing predictions are shown as a dash.</p>
       <p>Full-length trips serve City Market northbound and Delaware southbound. Reversing a trip substitutes the corresponding loop stop.</p>
@@ -148,6 +155,7 @@
       <input type="search" id="query" autofocus autocomplete="off" aria-controls="results" aria-label="Place or address in Kansas City" placeholder="Place or KC address" required maxlength="150" enterkeyhint="search">
       <button>Search</button>
     </form>
+    <button id="useHere">Use current location</button>
     <button id="pickMap">Choose on map</button>
     <p class="hint">Place searches go to Photon as you type. Selecting a destination uses your location unless you set a start. Walking endpoints go to routing.openstreetmap.de.</p>
     <p id="resultTitle" role="status"></p>
