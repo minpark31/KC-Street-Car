@@ -16,10 +16,7 @@ with sync_playwright() as p:
    assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
    assert not errors,errors
   check(1)
-  t.tap('#expand')
-  check(2)
-  t.tap('#expand')
-  check(0)
+  original=t.locator('#expand').bounding_box()['y']
   t.tap('#expand')
   check(1)
   session=t.context.new_cdp_session(t)
@@ -28,16 +25,18 @@ with sync_playwright() as p:
    for i in range(11):
     session.send('Input.dispatchTouchEvent',{'type':'touchStart' if i==0 else 'touchMove','touchPoints':[{'x':a['x']+90,'y':a['y']+25+dy*i/10}]})
     t.wait_for_timeout(16)
+    top=t.locator('#expand').bounding_box()['y']
+    assert top>=original-1
+    if i==4 and dy==190: assert abs(top-original-76)<3
    session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
   swipe(190)
-  assert not t.is_visible('#sheet')
-  t.tap('#fullToggle')
-  check(1)
-  t.locator('#expand').press('ArrowDown')
   check(0)
-  swipe(-min(500,height*.65))
-  check(2)
-  t.locator('#expand').press('ArrowDown')
+  assert t.locator('#expand').bounding_box()['y'] >= height-45
+  swipe(-min(500,height*.75))
   check(1)
+  assert abs(t.locator('#expand').bounding_box()['y']-original)<1
+  swipe(-90)
+  check(1)
+  assert abs(t.locator('#expand').bounding_box()['y']-original)<1
   print(width,'PASS',flush=True)
   t.close()

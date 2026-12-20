@@ -16,17 +16,17 @@ with sync_playwright() as p:
  a=t.locator('#expand').bounding_box()
  c=t.context.new_cdp_session(t)
  for i in range(11):
-  c.send('Input.dispatchTouchEvent',{'type':'touchStart' if i==0 else 'touchMove','touchPoints':[{'x':a['x']+80,'y':a['y']+20+10*i}]})
+  c.send('Input.dispatchTouchEvent',{'type':'touchStart' if i==0 else 'touchMove','touchPoints':[{'x':a['x']+80,'y':a['y']+20+25*i}]})
   t.wait_for_timeout(16)
  c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
- t.wait_for_timeout(400)
- assert not t.is_visible('#sheet') and t.locator('#streetMap').bounding_box()['height']==844
+ t.wait_for_timeout(600)
+ assert t.get_attribute("#sheet","data-level")=="0" and t.locator('#streetMap').bounding_box()['height']==844
  t.mouse.move(105,285)
  t.mouse.down()
  t.mouse.move(145,370,steps=10)
  t.mouse.up()
  t.wait_for_timeout(600)
- assert not t.is_visible('#sheet')
+ assert t.get_attribute("#sheet","data-level")=="0"
  tap()
  assert t.is_visible('#sheet') and t.is_visible('nav')
  t.tap('#fullToggle')
@@ -38,7 +38,7 @@ with sync_playwright() as p:
  assert t.is_visible('#sheet')
  t.evaluate("""()=>{const p=streetMap.containerPointToLatLng([220,210]); live.cars=[{id:'a',updated:0,direction:0,lat:p.lat,lon:p.lng}];showCars(live.cars)}""")
  t.tap('.live-tram')
- t.wait_for_timeout(400)
+ t.wait_for_timeout(600)
  assert t.is_visible('.leaflet-popup') and t.is_visible('#sheet')
  t.evaluate('streetMap.closePopup() && true')
  c=t.context.new_cdp_session(t)

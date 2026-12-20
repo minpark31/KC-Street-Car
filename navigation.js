@@ -17,7 +17,7 @@ function openMap() {
       follow = false;
       streetMap.fitBounds(tripBounds, {
         paddingTopLeft:fullMap?[65,60]:[window.innerWidth >= 760 ? 375 : 70, 104],
-        paddingBottomRight:fullMap?[74,65]:[74,wide.matches?58:Math.min(visibleHeight,heights()[1])+40], maxZoom:16, animate:!reduced.matches && streetMap.getZoom()!=null, duration:.32
+        paddingBottomRight:fullMap?[74,65]:[74,wide.matches?58:resting+bottom+40], maxZoom:16, animate:!reduced.matches && streetMap.getZoom()!=null, duration:.32
       });
     };
     byId("track").onclick = () => watchId === null ? startTracking() : stopTracking();

@@ -261,8 +261,8 @@ nav button,#editStart,#manualStart,#locate { min-height:44px }
  box-shadow:0 2px 10px #14243d33;
 }
 #fullToggle svg { width:22px; height:22px; stroke-linecap:round; stroke-linejoin:round }
-#view-map.immersive { margin-bottom:0; --cover:0px!important }
-#view-map.immersive :is(#sheet,#mapSearch,#center),main:has(#view-map.immersive) nav { display:none }
+
+
 #view-map.immersive #fullToggle { top:calc(14px + env(safe-area-inset-top)); right:max(14px,env(safe-area-inset-right)); bottom:auto }
 #view-map.immersive #streetMap .leaflet-top { top:calc(14px + env(safe-area-inset-top)); left:env(safe-area-inset-left) }
 #view-map.immersive #streetMap .leaflet-bottom { bottom:env(safe-area-inset-bottom) }
@@ -270,3 +270,17 @@ nav button,#editStart,#manualStart,#locate { min-height:44px }
 @media(max-width:759px) {
  #view-map:not(.immersive):has(#sheet[data-level="2"]) #fullToggle { visibility:hidden }
 }
+
+main:has(#view-map:not([hidden])) { position:relative; overflow:hidden }
+main:has(#view-map:not([hidden])) nav { position:absolute; inset:auto 0 0; will-change:transform }
+#view-map:not([hidden]) { margin:0 }
+#view-map #sheet,#view-map #sheet:has(#turns:not([hidden])),#view-map #sheet:has(#stopAlert:not([hidden])) {
+ bottom:var(--base,0px); height:var(--rest,392px); will-change:transform
+}
+#sheetBody { height:calc(100% - 65px) }
+#expand span,#sheetBody { opacity:var(--summary,1) }
+#expand:before { height:5px; width:48px; left:calc(50% - 24px); top:12px; background:#9099a6 }
+#mapSearch,#center { opacity:var(--chrome,1) }
+#view-map.immersive :is(#center,#mapSearch),main:has(#view-map.immersive) nav { visibility:hidden }
+#view-map.immersive #streetMap .leaflet-bottom { bottom:44px }
+#view-map.immersive #expand { cursor:grab }

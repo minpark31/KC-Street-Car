@@ -1,53 +1,57 @@
-// Drag only the summary. Map gestures and scrolling the itinerary stay native.
+// Keep the map canvas fixed while the sheet slides over it.
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const panel = document.getElementById("sheet");
 const grip = document.getElementById("expand");
 const mapView = document.getElementById("view-map");
 const wide = matchMedia("(min-width:760px)");
-let level = 1, visibleHeight = 0, drag, springFrame, ignoreTap = false;
+const tabs = document.querySelector("nav");
+let level=1, visibleHeight=0, drag, springFrame, fullMap=false, pickingPin=false, mapTap;
+let resting=392, bottom=0, travel=392, progress=1;
 
-function heights() {
-  const h = mapView.clientHeight;
-  const max = Math.min(h - (wide.matches ? 38 : 76), 715);
-  return [Math.min(102,max*.4),Math.min(392,max*.78,h*.51),max];
+function measureSheet() {
+  bottom=wide.matches?16:tabs.offsetHeight;
+  resting=Math.min(392, (mapView.clientHeight-bottom)*.51);
+  travel=resting+bottom-44;
+  panel.style.setProperty("--rest",resting+"px");
+  panel.style.setProperty("--base",bottom+"px");
 }
 
-function placeSheet(height) {
-  visibleHeight = height;
-  panel.style.setProperty("--visible",height+"px");
-  mapView.style.setProperty("--cover",wide.matches ? "0px" : height+"px");
+function placeSheet(p) {
+  progress=Math.max(0,Math.min(1,p));
+  const shift=(1-progress)*travel;
+  visibleHeight=resting+bottom-shift;
+  panel.style.transform="translate3d(0,"+shift+"px,0)";
+  mapView.style.setProperty("--cover",wide.matches?"0px":visibleHeight+"px");
+  panel.style.setProperty("--summary",Math.min(1,progress*5));
+  mapView.style.setProperty("--chrome",Math.max(0,(progress-.5)*2));
+  tabs.style.transform="translateY("+Math.min(shift,tabs.offsetHeight)+"px)";
 }
 
 function settle(next, speed=0, instant=false) {
   cancelAnimationFrame(springFrame);
-  level = Math.max(0,Math.min(2,next));
-  const goal = heights()[level];
-  panel.dataset.level = level;
-  grip.setAttribute("aria-expanded",String(level===2));
-  grip.setAttribute("aria-label",["Show trip","Show details","Collapse details"][level]);
-  grip.setAttribute("aria-labelledby","mapTime departure expand");
-  byId("steps").hidden = level!==2;
-  byId("sheetBody").inert = !level;
-  byId("sheetBody").scrollTop = 0;
+  measureSheet();
+  level=next?1:0;
+  panel.dataset.level=level;
+  grip.setAttribute("aria-expanded",String(!!level));
+  grip.setAttribute("aria-label",level?"Drag down for full map":"Drag up to restore trip");
+  byId("sheetBody").inert=!level;
+  if (!level) byId("sheetBody").scrollTop=0;
   function finish() {
-    placeSheet(goal);
-    if (!streetMap || mapView.hidden || !tripBounds || level===2) return;
-    if (follow && userDot && streetMap.hasLayer(userDot)) centerGPS(userDot.getLatLng(),streetMap.getZoom());
-    else if (!instant && !follow) byId("fit").click();
+    placeSheet(level);
+    if (follow && userDot && streetMap?.hasLayer(userDot)) centerGPS(userDot.getLatLng(),streetMap.getZoom());
   }
-  if (instant || reduced.matches || !visibleHeight) return finish();
-  // Damped spring, integrated in short steps even after dropped frames.
-  let last=performance.now(), v=Math.max(-2000,Math.min(2000,1000*speed));
+  if (instant || reduced.matches || progress===level) return finish();
+  let last=performance.now(), v=Math.max(-6,Math.min(6,speed*1000/travel));
   function tick(now) {
-    let dt=Math.min(.04,(now-last)/1000), x=visibleHeight;
+    let dt=Math.min(.04,(now-last)/1000), x=progress;
     last=now;
-    while(dt>0) {
+    while(dt>0){
       const h=Math.min(.008,dt);
-      v+=(440*(goal-x)-38*v)*h;
+      v+=(560*(level-x)-46*v)*h;
       x+=v*h;
       dt-=h;
     }
-    if (reduced.matches || (Math.abs(x-goal)<.4 && Math.abs(v)<8)) return finish();
+    if (reduced.matches || Math.abs(x-level)<.001 || (level?x>=1:x<=0)) return finish();
     placeSheet(x);
     springFrame=requestAnimationFrame(tick);
   }
@@ -56,52 +60,39 @@ function settle(next, speed=0, instant=false) {
 
 grip.onpointerdown=e=>{
   if (!e.isPrimary || e.button!==0) return;
+  clearTimeout(mapTap);
   cancelAnimationFrame(springFrame);
-  ignoreTap=false;
   grip.setPointerCapture(e.pointerId);
-  drag={id:e.pointerId,y:e.clientY,last:e.clientY,t:e.timeStamp,h:visibleHeight,v:0};
+  drag={id:e.pointerId,y:e.clientY,last:e.clientY,t:e.timeStamp,p:progress,v:0};
 };
 grip.onpointermove=e=>{
   if (drag?.id!==e.pointerId) return;
   const dy=drag.y-e.clientY;
-  if (Math.abs(dy)<5 && !ignoreTap) return;
-  ignoreTap=true;
-  const [min,,max]=heights();
-  const raw=drag.h+dy;
-  placeSheet(Math.min(max,Math.max(min,raw)));
+  placeSheet(drag.p+dy/travel);
   const dt=e.timeStamp-drag.t;
-  if (dt>0) drag.v=.6*(drag.last-e.clientY)/dt+.4*drag.v;
+  if(dt>0) drag.v=.65*(drag.last-e.clientY)/dt+.35*drag.v;
   drag.t=e.timeStamp;
   drag.last=e.clientY;
 };
 grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=e=>{
   if (drag?.id!==e.pointerId) return;
   const v=e.timeStamp-drag.t>90?0:drag.v;
-  const down=e.clientY-drag.y;
+  const changed=Math.abs(e.clientY-drag.y)>8 && e.type==="pointerup";
   drag=null;
-  if (ignoreTap && e.type==="pointerup" && (down>=60 || (down>=32 && v<-.65))) {
-    settle(level,0,true);
-    setFullMap(true);
-    return;
-  }
-  const stops=heights(), projected=visibleHeight+v*145;
-  const nearest=stops.reduce((a,x,i)=>Math.abs(x-projected)<Math.abs(stops[a]-projected)?i:a,0);
-  settle(ignoreTap && e.type==="pointerup"?nearest:level,v);
+  const close=changed ? progress+v*155/travel<.5 : fullMap;
+  setFullMap(close,v,true);
 };
-grip.onclick=e=>{
-  if (ignoreTap && e.detail) { ignoreTap=false; return; }
-  settle((level+1)%3);
-};
+// Keyboard and assistive activation. A finger tap on the grip does nothing.
+grip.onclick=e=>{if (!e.detail) setFullMap(!fullMap);};
 grip.onkeydown=e=>{
-  if (["ArrowUp","ArrowDown","Escape"].includes(e.key)) {
+  if (["ArrowUp","ArrowDown"].includes(e.key)) {
     e.preventDefault();
-    settle(e.key==="ArrowUp"?level+1:level-1);
+    setFullMap(e.key==="ArrowDown");
   }
 };
 new ResizeObserver(()=>{
   if (!mapView.hidden && !drag) settle(level,0,true);
 }).observe(mapView);
-
 function centerGPS(point,zoom) {
   const delta=fullMap ? [0,0] : wide.matches ? [-170,0] : [0,(visibleHeight-65)/2];
   const center=streetMap.unproject(streetMap.project(point,zoom).add(delta),zoom);
@@ -114,19 +105,16 @@ function reveal(el) {
   ],{duration:235,easing:"cubic-bezier(.2,.75,.25,1)"});
 }
 
-let fullMap=false, pickingPin=false, mapTap;
-function setFullMap(on) {
+function setFullMap(on,speed=0,release=false) {
   clearTimeout(mapTap);
-  if (fullMap===on) return;
+  if (fullMap===on && !release) return;
   fullMap=on;
   mapView.classList.toggle("immersive",on);
   byId("fullToggle").setAttribute("aria-pressed",String(on));
   byId("fullToggle").querySelector("path").setAttribute("d",on
     ? "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"
     : "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5");
-  streetMap.invalidateSize({animate:false});
-  if (!on) reveal(panel);
-  if (follow && userDot && streetMap.hasLayer(userDot)) centerGPS(userDot.getLatLng(),streetMap.getZoom());
+  settle(on?0:1,speed);
 }
 function installMapToggle() {
   const toggle=()=>setFullMap(!fullMap);
