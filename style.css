@@ -320,3 +320,4 @@ main:has(#view-map:not([hidden])) nav { position:absolute; inset:auto 0 0; will-
 @media (prefers-reduced-motion:no-preference) {
  .station-name.shown { transition:opacity .16s ease-out }
 }
+.station-name.transfer { max-width:116px; white-space:normal; width:max-content; text-align:center; text-wrap:balance }

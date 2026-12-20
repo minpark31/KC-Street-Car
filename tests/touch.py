@@ -27,16 +27,16 @@ with sync_playwright() as p:
     t.wait_for_timeout(32)
     top=t.locator('#expand').bounding_box()['y']
     assert top>=original-1
-    if i==4 and dy==190: assert abs(top-original-76)<3
+    if i==4 and dy==260: assert abs(top-original-104)<3
    session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
-  swipe(190)
+  swipe(260)
   check(0)
   y=t.locator('#expand').bounding_box()['y']
   assert abs(height-y-(80 if width<760 else 44))<2,(width,y)
   if width<760:
    t.touchscreen.tap(width-60,y+22)
    check(1)
-   swipe(190)
+   swipe(260)
    check(0)
   swipe(-min(500,height*.75))
   check(1)

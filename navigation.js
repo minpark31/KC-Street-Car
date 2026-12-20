@@ -448,8 +448,9 @@ function layoutLabels() {
     const eligible=priority<2 || zoom>=(major?11:priority===2?13:14);
     let shown=false;
     if (eligible && x>=frame.left && x<=frame.right && y>=frame.top && y<=frame.bottom) {
-      const near=side==="left"?-w-18:18, far=side==="left"?18:-w-18;
-      for (const [dx,dy] of [[near,-h/2],[far,-h/2],[-w/2,-h-23],[-w/2,23],[near,-h-16],[far,16],[near,16],[far,-h-16],[Math.max(frame.left+6-x,Math.min(-w/2,frame.right-6-x-w)),28]]) {
+      const gap=priority<2?28:18;
+      const near=side==="left"?-w-gap:gap, far=side==="left"?gap:-w-gap;
+      for (const [dx,dy] of [[near,-h/2],[far,-h/2],[-w-29,-h/2],[29,-h/2],[-w/2,-h-23],[-w/2,23],[near,-h-16],[far,16],[near,16],[far,-h-16],[Math.max(frame.left+6-x,Math.min(-w/2,frame.right-6-x-w)),28]]) {
         const left=x+dx,top=y+dy,right=left+w,bottom=top+h;
         if (left<frame.left+4 || right>frame.right-4 || top<frame.top+4 || bottom>frame.bottom-4) continue;
         if (boxes.some(b=>left<b.right+4 && right>b.left-3 && top<b.bottom+3 && bottom>b.top-3)) continue;
