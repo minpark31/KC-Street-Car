@@ -17,13 +17,14 @@ function openMap() {
       follow = false;
       streetMap.fitBounds(tripBounds, {
         paddingTopLeft:[window.innerWidth >= 760 ? 375 : 70, 104],
-        paddingBottomRight:[74,58], maxZoom:16, animate:false
+        paddingBottomRight:[74,wide.matches?58:Math.min(visibleHeight,heights()[1])+40], maxZoom:16, animate:!reduced.matches && streetMap.getZoom()!=null, duration:.32
       });
     };
     byId("track").onclick = () => watchId === null ? startTracking() : stopTracking();
   }
+  settle(1,0,true);
   streetMap.invalidateSize();
-  if (watchId === null) { paintTrip(); byId("sheet").scrollTop = 0; }
+  if (watchId === null) { paintTrip(); byId("sheetBody").scrollTop = 0; }
 }
 
 let walkPreview;
@@ -145,7 +146,7 @@ function stopTracking() {
   userDot?.remove();
   accuracyRing?.remove();
   byId("track").textContent = "GPS only";
-  byId("sheet").scrollTop = 0;
+  byId("sheetBody").scrollTop = 0;
   byId("directions").hidden = true;
   message("Tap a stop or drop a pin to plan a trip.");
 }
@@ -198,8 +199,8 @@ function guide({coords,timestamp}) {
   accuracyRing.setLatLng(here).setRadius(coords.accuracy).addTo(streetMap);
   userDot.setLatLng(here).addTo(streetMap).bringToFront();
   if (follow) {
-    if (lastSample === -Infinity) streetMap.setView(here,16,{animate:false});
-    else streetMap.panTo(here,{animate:false});
+    if (lastSample === -Infinity) centerGPS(here,16);
+    else centerGPS(here,streetMap.getZoom());
   }
   if (timestamp - lastSample < 3000) return;
   lastSample = timestamp;
@@ -263,17 +264,10 @@ function setupMapControls() {
     if (watchId === null) return startTracking();
     follow = true;
     if (userDot && streetMap.hasLayer(userDot)) {
-      streetMap.setView(userDot.getLatLng(),16);
+      centerGPS(userDot.getLatLng(),16);
     } else message("Waiting for GPS…");
   };
-  byId("expand").onclick = () => {
-    const steps = byId("steps");
-    steps.hidden = !steps.hidden;
-    byId("expand").setAttribute("aria-expanded",String(!steps.hidden));
-    byId("sheet").scrollTop = 0;
-    streetMap.invalidateSize({animate:false});
-    if (!follow) byId("fit").click();
-  };
+
 }
 
 function updateSteps() {
@@ -290,6 +284,7 @@ function updateSteps() {
   list.dataset.summary = items.join("|");
   list.replaceChildren(...items.map(text => {
     const li = document.createElement("li");
+    li.classList.toggle("onFoot",text.startsWith("Walk "));
     li.textContent = text;
     return li;
   }));
@@ -317,6 +312,7 @@ function updatePanel() {
 }
 
 function refreshMapPlan() {
+  settle(1,0,true);
   if (watchId !== null) stopTracking();
   streetMap.closePopup();
   byId("directions").hidden = true;

@@ -177,3 +177,72 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
 #departure { font-size:13px; color:#475468 }
 #editStart { text-align:left; overflow-wrap:anywhere }
 .planner .hint { margin:0 0 10px }
+
+/* Touch edition */
+body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+button,select,a { touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+button,nav button { transition:scale .32s cubic-bezier(.22,1.5,.46,1),background-color .18s,opacity .18s }
+button:active:not(:disabled):not(#expand) { scale:.965; opacity:.78; transition-duration:65ms }
+:focus-visible { outline:3px solid #0b67df; outline-offset:2px }
+#clock { display:inline-block; font-variant-numeric:tabular-nums }
+header { padding-top:calc(6cqw + env(safe-area-inset-top)); height:calc(46cqw + env(safe-area-inset-top)) }
+nav,#mapSearch,#center,#sheet { background:rgba(255,255,255,.96) }
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+ nav,#mapSearch,#center,#sheet { background:rgba(252,253,255,.89); -webkit-backdrop-filter:saturate(155%) blur(22px); backdrop-filter:saturate(155%) blur(22px) }
+}
+nav button,#editStart,#manualStart,#locate { min-height:44px }
+#view-map { position:relative; overflow:hidden; isolation:isolate }
+#sheet,#sheet:has(#stopAlert:not([hidden])),#sheet:has(#turns:not([hidden])) {
+ position:absolute; inset:auto 0 0; width:auto; height:100%; max-height:none; border-radius:26px 26px 0 0;
+ transform:translate3d(0,calc(100% - var(--visible,390px)),0);
+ padding:0 18px; box-shadow:0 -3px 22px #112b511f; overflow:hidden; border-top:1px solid #ffffffbf
+}
+#expand { height:64px; padding-top:11px; position:relative; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; gap:7px }
+#expand:active { cursor:grabbing }
+#expand:before { content:""; position:absolute; width:40px; height:5px; border-radius:10px; background:#acb4bf; top:8px; left:calc(50% - 20px) }
+#sheetBody { height:calc(var(--visible,390px) - 65px); overflow:auto; overscroll-behavior:contain; scrollbar-width:none; padding:0 3px 15px }
+#sheet[data-level="0"] #sheetBody { overflow:hidden }
+#mapTime { flex:none; font-variant-numeric:tabular-nums }
+#routeCaption { font-size:16px; letter-spacing:-.25px }
+#caret { transition:transform .25s }
+#mapSearch { top:calc(12px + env(safe-area-inset-top)) }
+#center { bottom:calc(var(--cover,0px) + 24px) }
+#streetMap .leaflet-top { top:calc(70px + env(safe-area-inset-top)) }
+#streetMap .leaflet-bottom { bottom:var(--cover,0px) }
+#streetMap .leaflet-control-zoom a { width:44px; height:44px; line-height:44px }
+#sheet .places { gap:7px }
+#sheet #navigate,#find { border-radius:15px; font-weight:650; box-shadow:0 3px 10px #075bdc20 }
+#sheet #navigate { order:-1 }
+#guidance,#walkStatus { margin:4px 0 8px }
+#sheet #privacy { margin:10px 0 0 }
+#steps { padding:6px 0 }
+#itinerary { list-style:none; padding:0 }
+#itinerary li { border-left:3px solid #075bdc; margin:7px 0; padding:7px 12px; background:#edf4ff; border-radius:3px 10px 10px 3px }
+#search[open] { animation:appear .24s ease-out }
+@keyframes appear { from { opacity:.35; translate:0 14px } }
+@media(min-width:760px) {
+ #view-map #sheet { left:16px; right:auto; bottom:16px; width:335px; border-radius:24px; height:var(--visible); transform:none }
+ #mapSearch { left:calc(50% + 170px); width:min(420px,46%) }
+ #streetMap .leaflet-top { top:12px; left:357px }
+}
+@media(prefers-reduced-motion:reduce) {
+ *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important }
+ button:active { scale:1!important }
+}
+@media(prefers-reduced-transparency:reduce) { nav,#mapSearch,#sheet,#center { background:white } }
+#itinerary .onFoot { border-color:#7435bb; background:#f4effd }
+#sheet[data-level="0"] #sheetBody { pointer-events:none }
+#sheet[data-level="0"] #routeCaption { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#sheetBody { scroll-padding-bottom:18px }
+#editStart { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100% }
+#sheet[data-level="2"] #editStart { white-space:normal }
+#sheet[data-level="2"] #steps { animation:appear .2s ease-out }
+@media(max-width:359px) {
+ #sheet { padding-inline:12px }
+ #mapTime { font-size:20px }
+ #departure { font-size:12px }
+}
+@media(max-width:759px) {
+ #view-map:has(#sheet[data-level="2"]) #center,
+ #view-map:has(#sheet[data-level="2"]) .leaflet-control-zoom { visibility:hidden }
+}

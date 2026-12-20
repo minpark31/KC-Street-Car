@@ -12,7 +12,7 @@ from google.transit.gtfs_realtime_pb2 import FeedMessage
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = {'/index.html', '/style.css', '/skyline.webp', '/streetcar.svg',
-          '/app.js', '/journey.js', '/navigation.js', '/streets.js', '/tracks.js',
+          '/app.js', '/journey.js', '/navigation.js', '/motion.js', '/streets.js', '/tracks.js',
           '/vendor/leaflet.js', '/vendor/leaflet.css'}
 lock = threading.Lock()
 cache = {}
@@ -48,7 +48,7 @@ def read_feed(kind, key):
             if stops:
                 rows.append(dict(row, stops=stops))
         elif item.HasField('position'):
-            rows.append(dict(row, lat=item.position.latitude, lon=item.position.longitude))
+            rows.append(dict(row, id=item.vehicle.id or trip.trip_id, lat=item.position.latitude, lon=item.position.longitude))
     return rows
 
 

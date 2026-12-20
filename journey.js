@@ -25,10 +25,11 @@ function endJourney() {
 }
 
 function notifyRider(text) {
+  if (level===0) settle(1);
   const alert = byId("stopAlert");
   alert.textContent = text;
   alert.hidden = false;
-  byId("sheet").scrollTop = 0;
+  byId("sheetBody").scrollTop = 0;
   navigator.vibrate?.([250,120,250]);
   if (window.speechSynthesis) {
     speechSynthesis.cancel();
@@ -50,8 +51,8 @@ byId("navigate").onclick = () => {
   byId("navigate").hidden = byId("privacy").hidden = true;
   byId("phase").hidden = walkOnly;
   byId("phase").textContent = "I’m on board";
-  if (!byId("steps").hidden) byId("expand").click();
-  byId("sheet").scrollTop = 0;
+  settle(1);
+  byId("sheetBody").scrollTop = 0;
   startTracking();
   if (tripGuide) byId("track").textContent = "End trip";
 };
@@ -320,7 +321,7 @@ async function requestWalk(g,goal,name) {
     userDot?.bringToFront();
     byId("turns").hidden = false;
     byId("turns").open = true;
-    byId("sheet").scrollTop = 0;
+    byId("sheetBody").scrollTop = 0;
     byId("turns").querySelector("summary").textContent = "Walk to "+name+" · "+formatDistance(route.distance)+" · OSRM";
     byId("turns").querySelector("ol").replaceChildren(...steps.map(step=>{
       const li = document.createElement("li");

@@ -41,19 +41,66 @@ async function refreshLive() {
   setTimeout(refreshLive, 15000);
 }
 
+const markers = new Map();
+
+// Animate only a confirmed vehicle's small forward movement along its GTFS shape.
+function moveCar(entry, car) {
+  const old=entry.car, marker=entry.marker;
+  const end=[car.lat,car.lon], start=marker.getLatLng();
+  entry.car=car;
+  cancelAnimationFrame(entry.frame);
+  const snap=()=>marker.setLatLng(end);
+  if (!old || reduced.matches || mapView.hidden || document.hidden ||
+      car.updated<=old.updated || car.updated-old.updated>45 ||
+      distance([start.lat,start.lng],end)>550) return snap();
+  const shape=tracks[car.direction===0?"north":"south"].points;
+  const nearest=p=>shape.reduce((best,x,i)=>distance(p,x)<distance(p,shape[best])?i:best,0);
+  const initial=[start.lat,start.lng], a=nearest(initial), b=nearest(end);
+  if (b<a || distance(initial,shape[a])>60 || distance(end,shape[b])>60) return snap();
+  const points=[initial,...shape.slice(a+1,b),end];
+  const lengths=[0];
+  for(let i=1;i<points.length;i++) lengths.push(lengths[i-1]+distance(points[i-1],points[i]));
+  const length=lengths.at(-1), begin=performance.now();
+  if (length<5 || length>600) return snap();
+  function update(now) {
+    const t=Math.min(1,(now-begin)/900);
+    if (t>=1 || reduced.matches || mapView.hidden || document.hidden) return snap();
+    const offset=length*t*t*(3-2*t);
+    const i=lengths.findIndex(x=>x>offset);
+    if (i<1) return snap();
+    const u=(offset-lengths[i-1])/(lengths[i]-lengths[i-1]);
+    marker.setLatLng(points[i].map((x,j)=>points[i-1][j]*(1-u)+x*u));
+    entry.frame=requestAnimationFrame(update);
+  }
+  entry.frame=requestAnimationFrame(update);
+}
+
 function showCars(cars) {
   if (!streetMap) return;
   const signature = JSON.stringify(cars);
   if (signature === lastCars) return;
   lastCars = signature;
   if (!vehicleLayer) vehicleLayer = L.layerGroup().addTo(streetMap);
-  vehicleLayer.clearLayers();
+  const keep=new Set();
   for (const car of cars) {
     const north = car.direction === 0;
-    L.circleMarker([car.lat, car.lon], {
-      radius:11, color:"white", weight:2, fillOpacity:1, fillColor:north?"#075adb":"#833bb4"
-    }).bindTooltip(north?"↑":"↓", {permanent:true, direction:"center", className:"car-arrow"})
-      .bindPopup(north?"Northbound streetcar":"Southbound streetcar").addTo(vehicleLayer);
+    const key=car.direction+":"+(car.id || [car.lat,car.lon].join(","));
+    keep.add(key);
+    let entry=markers.get(key);
+    if (!entry) {
+      const marker=L.circleMarker([car.lat,car.lon], {
+        radius:11,color:"white",weight:2,fillOpacity:1,fillColor:north?"#075adb":"#833bb4"
+      }).bindTooltip(north?"↑":"↓",{permanent:true,direction:"center",className:"car-arrow"})
+        .bindPopup(north?"Northbound streetcar":"Southbound streetcar").addTo(vehicleLayer);
+      entry={marker};
+      markers.set(key,entry);
+    }
+    if (entry.car?.updated!==car.updated) moveCar(entry,car);
+  }
+  for (const [key,entry] of markers) if (!keep.has(key)) {
+    cancelAnimationFrame(entry.frame);
+    vehicleLayer.removeLayer(entry.marker);
+    markers.delete(key);
   }
 }
 
@@ -70,7 +117,9 @@ function renderTimes() {
     .sort((a,b)=>a.depart-b.depart);
   const minutes = seconds => Math.ceil(seconds/60);
   const times = trips.slice(0,3).map(t=>minutes(t.depart-now));
-  byId("clock").textContent = times[0] ?? "–";
+  const clock = byId("clock");
+  const nextTime = String(times[0] ?? "–");
+  if (clock.textContent !== nextTime) { clock.textContent=nextTime; reveal(clock); }
   byId("then").textContent = times.length>1 ? "Then "+times.slice(1).join(" min • ")+" min"
     : times.length ? "Swiftly · Next departure" : "No live predictions";
   const trip = trips.find(t=>t.depart>=now+firstWalk*60 && t.arrive>=t.depart);
@@ -177,6 +226,7 @@ for (const [id, screen] of Object.entries(screens)) {
       byId(button).removeAttribute("aria-current");
     }
     byId(id).setAttribute("aria-current", "page");
+    reveal(byId("view-"+screen));
     if (screen === "map") openMap();
     else { clearPreview(); stopTracking(); }
     window.scrollTo(0, 0);
@@ -580,3 +630,12 @@ chooseDirection("north", "Union Station", "River Market");
 setInterval(renderTimes, 1000);
 
 refreshLive();
+
+// A fixed pair of public landmarks for comparing the interaction without GPS.
+if (new URLSearchParams(location.search).get("trip")==="museum-umkc") {
+  window.addEventListener("DOMContentLoaded",()=>{
+    startPoint=landmarks.find(p=>p.name==="Nelson-Atkins Museum of Art");
+    endPoint=landmarks.find(p=>p.name==="UMKC Conservatory");
+    if (startPoint && endPoint) selectedTrip(true);
+  });
+}

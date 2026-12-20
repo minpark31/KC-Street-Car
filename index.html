@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>KC Streetcar · Trip planner</title>
   <link rel="stylesheet" href="vendor/leaflet.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="vendor/leaflet.js"></script>
   <script defer src="tracks.js"></script>
+  <script defer src="motion.js"></script>
   <script defer src="navigation.js"></script>
   <script defer src="app.js"></script>
   <script defer src="streets.js"></script>
@@ -88,10 +89,10 @@
       <button id="center" aria-label="Recenter on my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button>
     </div>
     <section id="sheet">
-      <button id="expand" aria-expanded="false" aria-controls="steps">
+      <button id="expand" title="Drag or tap to resize" aria-expanded="false" aria-controls="steps">
         <span id="mapTime"></span><span class="badge">–</span><span id="departure"></span><span id="caret">⌃</span>
       </button>
-      <h2 id="routeCaption"></h2>
+      <div id="sheetBody"><h2 id="routeCaption"></h2>
       <button id="editStart" hidden></button>
       <div id="mapStops"><label>Board <select id="mapBoard"></select></label><label>Exit <select id="mapExit"></select></label></div>
       <div id="stopAlert" role="alert" hidden></div>
@@ -114,7 +115,7 @@
         <a id="google" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>
         <p class="hint">Blue shows your ride. Purple shows your walking route during navigation. GPS guidance stops when you leave Map. OpenStreetMap receives requests for the area shown. Opening Google Maps shares the selected endpoints.</p>
         <a href="https://kcstreetcar.org/route/">Official street map ↗</a>
-      </div>
+      </div></div>
     </section>
   </article>
   <article id="view-more" hidden><section>
