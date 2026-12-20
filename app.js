@@ -98,6 +98,7 @@ function showCars(cars) {
   const signature = JSON.stringify(cars);
   if (signature === lastCars) return;
   lastCars = signature;
+  queueLabels();
   if (!vehicleLayer) vehicleLayer = L.layerGroup().addTo(streetMap);
   const keep=new Set();
   for (const car of cars) {
@@ -111,6 +112,7 @@ function showCars(cars) {
         icon:streetcarIcons[north?0:1],title:label,riseOnHover:true
       }).bindPopup(label).addTo(vehicleLayer);
       marker.getElement().setAttribute("aria-label",label);
+      marker.on("move",queueLabels);
       entry={marker};
       markers.set(key,entry);
     }
@@ -120,6 +122,7 @@ function showCars(cars) {
     cancelAnimationFrame(entry.frame);
     vehicleLayer.removeLayer(entry.marker);
     markers.delete(key);
+    queueLabels();
   }
 }
 

@@ -303,3 +303,20 @@ main:has(#view-map:not([hidden])) nav { position:absolute; inset:auto 0 0; will-
 @keyframes stride { from { transform:rotate(-6deg) } to { transform:rotate(-40deg) } }
 @keyframes stride-right { from { transform:rotate(6deg) } to { transform:rotate(40deg) } }
 @keyframes rider-in { from { scale:.75; opacity:.4 } }
+
+#streetMap .station-anchor { pointer-events:none }
+.station-name {
+ position:absolute; left:0; top:0; white-space:nowrap; opacity:0;
+ font:500 13px/18px system-ui; color:#202735;
+ text-shadow:0 0 2px white,0 0 3px white,0 0 4px white,0 0 5px white;
+}
+.station-name.shown { opacity:1 }
+.station-name.other { color:#505f72; font-size:12px }
+.station-name:is(.transfer,.walk-pin) {
+ padding:4px 9px; border-radius:14px; background:white;
+ box-shadow:0 1px 5px #14243d35; font-weight:600; text-shadow:none;
+}
+.station-name.transfer { font-size:14px; color:#075bdc }
+@media (prefers-reduced-motion:no-preference) {
+ .station-name.shown { transition:opacity .16s ease-out }
+}

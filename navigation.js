@@ -12,6 +12,7 @@ function openMap() {
     }).on("tileerror", () => { byId("tileWarning").hidden = false; }).addTo(streetMap);
     overlay = L.layerGroup().addTo(streetMap);
     setupMapControls();
+    streetMap.on("moveend zoomend resize",queueLabels);
     streetMap.on("dragstart", () => { follow = false; });
     byId("fit").onclick = () => {
       follow = false;
@@ -90,6 +91,8 @@ function previewLegs(legs, line) {
 
 function paintTrip() {
   overlay.clearLayers();
+  stopLabels=[];
+  queueLabels();
   const {points, stations} = tracks[direction];
   const i = from.selectedIndex;
   const j = i + to.selectedIndex + 1;
@@ -111,15 +114,21 @@ function paintTrip() {
   function mark(point, label, color, permanent, side, name = label) {
     const text = document.createElement("span");
     text.textContent = label;
+    const walk=color==="#702fc8";
+    const priority=walk?1:permanent?0:color==="#075bdc"?2:3;
+    text.className="station-name "+["transfer","walk-pin","on-route","other"][priority];
+    const icon=L.divIcon({className:"station-anchor",html:text,iconSize:[0,0]});
+    L.marker(point,{icon,pane:"tooltipPane",interactive:false,keyboard:false}).addTo(overlay);
+    stopLabels.push({point,text,priority,side,name});
     L.circleMarker(point, {bubblingMouseEvents:false, radius:permanent ? 10 : 8, color:"white",weight:2,
-      fillColor:color,fillOpacity:1}).bindTooltip(text,{permanent,direction:side})
+      fillColor:color,fillOpacity:1})
       .on("click", () => selectPin(point, name)).addTo(overlay);
   }
   platforms[direction].forEach((point,k) => {
     const endpoint = !walkOnly && (k === i || k === j);
     const name = routes[direction][k];
-    mark(point,endpoint ? (k === i ? "Board" : "Exit") : name,
-      !walkOnly && k >= i && k <= j ? "#075bdc" : "#667489",endpoint,(k===i)===(direction==="south")?"top":"bottom",name);
+    mark(point,endpoint ? (k === i ? "Board · " : "Exit · ")+name : name,
+      !walkOnly && k >= i && k <= j ? "#075bdc" : "#667489",endpoint,"left",name);
   });
   if (startPoint && (walkOnly || distance(start,boarding)>10)) mark(start,"Start","#702fc8",true,start[1]<boarding[1]?"left":"right",startPoint.name);
   if (endPoint && (walkOnly || distance(target,exitStop)>10)) mark(target,"Finish","#702fc8",true,target[1]<exitStop[1]?"left":"right",endPoint.name);
@@ -191,7 +200,7 @@ function updateRider(point,coords,time) {
     pane.style.pointerEvents="none";
   }
   if (!userDot) userDot=L.marker(point,{icon:L.divIcon({className:"rider",iconSize:[44,44],iconAnchor:[22,22]}),
-    pane:"riderPane",keyboard:false,interactive:false,zIndexOffset:2000}).addTo(streetMap);
+    pane:"riderPane",keyboard:false,interactive:false,zIndexOffset:2000}).on("move",queueLabels).addTo(streetMap);
   syncRider();
   cancelAnimationFrame(riderFrame);
   if (reduced.matches || !prev || meters>80 || seconds>10) return userDot.setLatLng(point);
@@ -410,4 +419,46 @@ function selectPin(coords, name) {
     }
   } else panel.textContent = "Outside the KC Streetcar area.";
   L.popup({autoPanPaddingTopLeft:[12,72]}).setLatLng(coords).setContent(panel).openOn(streetMap);
+}
+
+// The map pane moves the anchors. Only reposition text when space changes.
+let stopLabels=[], labelFrame;
+function queueLabels() {
+  if (!labelFrame) labelFrame=requestAnimationFrame(layoutLabels);
+}
+function layoutLabels() {
+  labelFrame=null;
+  if (mapView.hidden || !stopLabels.length) return;
+  const map=streetMap.getContainer(), frame=map.getBoundingClientRect();
+  const zoom=streetMap.getZoom();
+  const boxes=[];
+  for (const el of mapView.querySelectorAll("#sheet,#mapSearch,#center,#fullToggle,.leaflet-control,.live-tram,.rider")) {
+    if (getComputedStyle(el).visibility==="hidden") continue;
+    const r=el.getBoundingClientRect();
+    if (r.width) boxes.push(r);
+  }
+  const items=stopLabels.map(item=>{
+    const r=item.text.parentElement.getBoundingClientRect();
+    const x=r.left,y=r.top;
+    boxes.push({left:x-10,right:x+10,top:y-10,bottom:y+10});
+    return {...item,x,y,w:item.text.offsetWidth,h:item.text.offsetHeight};
+  });
+  for (const {text,x,y,w,h,priority,side,name} of items.sort((a,b)=>a.priority-b.priority)) {
+    const major=["Riverfront","Union Station","City Market","Plaza","UMKC","Westport"].includes(name);
+    const eligible=priority<2 || zoom>=(major?11:priority===2?13:14);
+    let shown=false;
+    if (eligible && x>=frame.left && x<=frame.right && y>=frame.top && y<=frame.bottom) {
+      const near=side==="left"?-w-18:18, far=side==="left"?18:-w-18;
+      for (const [dx,dy] of [[near,-h/2],[far,-h/2],[-w/2,-h-23],[-w/2,23],[near,-h-16],[far,16],[near,16],[far,-h-16],[Math.max(frame.left+6-x,Math.min(-w/2,frame.right-6-x-w)),28]]) {
+        const left=x+dx,top=y+dy,right=left+w,bottom=top+h;
+        if (left<frame.left+4 || right>frame.right-4 || top<frame.top+4 || bottom>frame.bottom-4) continue;
+        if (boxes.some(b=>left<b.right+4 && right>b.left-3 && top<b.bottom+3 && bottom>b.top-3)) continue;
+        boxes.push({left,right,top,bottom});
+        text.style.transform="translate("+dx+"px,"+dy+"px)";
+        shown=true;
+        break;
+      }
+    }
+    text.classList.toggle("shown",shown);
+  }
 }

@@ -40,6 +40,7 @@ function settle(next, speed=0, instant=false) {
   if (!level) byId("sheetBody").scrollTop=0;
   function finish() {
     placeSheet(level);
+    if (streetMap) queueLabels();
     if (follow && userDot && streetMap?.hasLayer(userDot)) centerGPS(userDot.getLatLng(),streetMap.getZoom());
   }
   if (instant || reduced.matches || progress===level) return finish();
