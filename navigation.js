@@ -137,13 +137,80 @@ function message(text, warning=false) {
   byId("guidance").classList.toggle("warning",warning);
 }
 
+// This marker always follows the rider's GPS, never a guessed vehicle ID.
+const riderArt = {
+  location: '<circle cx="16" cy="16" r="5" fill="white"/>',
+  walking: '<circle cx="18" cy="6" r="2.6" fill="white"/><path d="M10 17l1-5 6-2 3 5 4 2M17 10l-2 8"/><path class="stride" d="M15 18l-2 5-5 4"/><path class="stride other" d="M15 18l5 4 2 6"/>',
+  waiting: '<circle cx="16" cy="6" r="2.7" fill="white"/><path d="M10 19v-6q0-3 6-3t6 3v6M14 11v16m4-16v16M14 18h4"/>',
+  riding: '<rect x="7" y="5" width="18" height="19" rx="5"/><path d="M8 16h16M14 9h4M12 24l-3 4m11-4 3 4M12 20h.2M20 20h.2"/>',
+  arrived: '<path d="M7 16l6 6L25 9" stroke-width="4"/>'
+};
+let riderFix, riderFrame, restTimer;
+function clearRider() {
+  clearTimeout(restTimer);
+  cancelAnimationFrame(riderFrame);
+  riderFix=null;
+  userDot?.remove();
+  userDot=null;
+}
+function riderState(state,heading) {
+  const el=userDot?.getElement();
+  if (!el) return;
+  if (el.dataset.state!==state) {
+    el.dataset.state=state;
+    el.setAttribute("aria-label","Your position · "+state);
+    el.innerHTML='<div class="rider-face"><svg viewBox="0 0 32 32" aria-hidden="true">'+riderArt[state]+'</svg></div><i></i>';
+  }
+  const arrow=el.querySelector("i");
+  arrow.hidden=!Number.isFinite(heading) || heading<0;
+  if (!arrow.hidden) arrow.style.transform="rotate("+heading+"deg)";
+}
+function syncRider() {
+  if (!riderFix) return;
+  const {point,moving,heading}=riderFix;
+  if (tripGuide?.stage==="ride") return riderState("riding",heading);
+  if (tripGuide?.stage==="approach" && distance(point,boarding)<Math.max(22,Math.min(40,riderFix.accuracy+12))) return riderState("waiting");
+  if (!tripGuide && distance(point,target)<40) return riderState("arrived");
+  riderState(moving?"walking":tripGuide?"waiting":"location",moving?heading:null);
+}
+function updateRider(point,coords,time) {
+  const prev=riderFix;
+  const seconds=prev?(time-prev.time)/1000:0;
+  const meters=prev?distance(point,prev.point):0;
+  const reliable=seconds>0 && seconds<15 && meters>Math.max(3,(coords.accuracy+prev.accuracy)*.5);
+  const speed=Number.isFinite(coords.speed) && coords.speed>=0?coords.speed:reliable?meters/seconds:0;
+  const moving=speed>=(prev?.moving ? .35 : .6) && speed<3.2;
+  const heading=Number.isFinite(coords.heading) && coords.heading>=0?coords.heading:
+    reliable?Math.atan2((point[1]-prev.point[1])*86500,(point[0]-prev.point[0])*111000)*180/Math.PI+360:null;
+  riderFix={point,time,moving,heading:speed>.3?heading:null,accuracy:coords.accuracy};
+  clearTimeout(restTimer);
+  restTimer=setTimeout(()=>{ if(riderFix){riderFix.moving=false;riderFix.heading=null;syncRider();} },6500);
+  if (!streetMap.getPane("riderPane")) {
+    const pane=streetMap.createPane("riderPane");
+    pane.style.zIndex=680;
+    pane.style.pointerEvents="none";
+  }
+  if (!userDot) userDot=L.marker(point,{icon:L.divIcon({className:"rider",iconSize:[44,44],iconAnchor:[22,22]}),
+    pane:"riderPane",keyboard:false,interactive:false,zIndexOffset:2000}).addTo(streetMap);
+  syncRider();
+  cancelAnimationFrame(riderFrame);
+  if (reduced.matches || !prev || meters>80 || seconds>10) return userDot.setLatLng(point);
+  const start=userDot.getLatLng(), begin=performance.now();
+  function step(now) {
+    const t=Math.min(1,Math.max(0,(now-begin)/420)), u=t*(2-t);
+    userDot.setLatLng([start.lat+(point[0]-start.lat)*u,start.lng+(point[1]-start.lng)*u]);
+    if (t<1) riderFrame=requestAnimationFrame(step);
+  }
+  riderFrame=requestAnimationFrame(step);
+}
+
 function stopTracking() {
   endJourney();
   generation++;
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
   clearTimeout(staleTimer);
-  userDot?.remove();
+  clearRider();
   accuracyRing?.remove();
   byId("track").textContent = "GPS only";
   byId("sheetBody").scrollTop = 0;
@@ -152,6 +219,7 @@ function stopTracking() {
 }
 
 function startTracking() {
+  clearRider();
   if (!navigator.geolocation) return message("Location unavailable. Use HTTPS and allow location.",true);
   const token = ++generation;
   lastSample = -Infinity;
@@ -183,21 +251,20 @@ function guide({coords,timestamp}) {
   const here = [coords.latitude,coords.longitude];
   clearTimeout(staleTimer);
   staleTimer = setTimeout(() => {
-    userDot?.remove();
+    clearRider();
     accuracyRing?.remove();
     deviations = 0;
     message("Location is stale. Waiting for GPS…",true);
   },30000);
   if (coords.accuracy > 50 || Date.now()-timestamp > 30000 || !nearLine(here)) {
-    userDot?.remove();
+    clearRider();
     accuracyRing?.remove();
     deviations = 0;
     return message(nearLine(here) ? "Waiting for more accurate GPS…" : "Outside the streetcar area.",true);
   }
-  userDot ??= L.circleMarker(here,{radius:8,color:"white",weight:3,fillColor:"#007aff",fillOpacity:1}).bindTooltip("You");
   accuracyRing ??= L.circle(here,{weight:1,fillOpacity:0.12});
   accuracyRing.setLatLng(here).setRadius(coords.accuracy).addTo(streetMap);
-  userDot.setLatLng(here).addTo(streetMap).bringToFront();
+  updateRider(here,coords,timestamp);
   if (follow) {
     if (lastSample === -Infinity) centerGPS(here,16);
     else centerGPS(here,streetMap.getZoom());
@@ -240,7 +307,7 @@ function guide({coords,timestamp}) {
     paintTrip();
     rerouted = true;
     follow = false;
-    userDot.bringToFront();
+
     nearest = Infinity;
   }
   const goal = finalWalk ? target : boarding;
@@ -312,6 +379,7 @@ function updatePanel() {
 }
 
 function refreshMapPlan() {
+  if (watchId===null) clearRider();
   settle(1,0,true);
   if (watchId !== null) stopTracking();
   streetMap.closePopup();

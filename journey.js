@@ -69,6 +69,7 @@ byId("phase").onclick = () => {
 function board(g) {
   clearWalking(g);
   g.stage = "ride";
+  syncRider();
   g.slow = 0;
   byId("phase").textContent = "I’m off";
   message("Riding toward " + to.value + ". Keep Map open for your stop alert.");
@@ -84,6 +85,7 @@ function nextStop(g) {
 function beginFinal(g) {
   clearWalking(g);
   g.stage = "final";
+  syncRider();
   g.retry = 0;
   byId("phase").hidden = true;
   byId("stopAlert").hidden = true;
@@ -144,6 +146,9 @@ function advanceJourney(here,coords) {
   }
   if (distance(here,target) <= threshold) {
     stopTracking();
+    updateRider(here,coords,Date.now());
+    clearTimeout(restTimer);
+    riderState("arrived");
     return message("Near your destination. Check the entrance.");
   }
   walking(g,target,endPoint?.name || to.value);
@@ -319,7 +324,7 @@ async function requestWalk(g,goal,name) {
     g.closest = Infinity;
     g.line = L.polyline(route.geometry.coordinates.map(([x,y])=>[y,x]),
       {color:"#7339ca",weight:6,interactive:false}).addTo(streetMap);
-    userDot?.bringToFront();
+
     byId("turns").hidden = false;
     byId("turns").open = true;
     byId("sheetBody").scrollTop = 0;
