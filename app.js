@@ -376,6 +376,10 @@ function showAddress(row, label, point) {
 }
 
 function showWalks() {
+  const preview = byId("stationPreview");
+  preview.hidden = !!startPoint || !endPoint;
+  preview.textContent = preview.hidden ? "" :
+    "Preview from " + from.value + " station. Travel to the station is not included.";
   const rows = byId("tripAddresses").children;
   showAddress(rows[0], "From", startPoint);
   showAddress(rows[1], "To", endPoint);
@@ -395,7 +399,7 @@ function showWalks() {
     return;
   }
   leg("first", "Walk to station", startPoint ? startPoint.name + " → " + from.value :
-    "Set your starting location", firstMeters, firstWalk, startPoint ? null : "locate");
+    (endPoint ? "Starting at " + from.value + " station" : "Set your starting location"), firstMeters, firstWalk, startPoint ? null : "locate");
   leg("last", "Walk from station", endPoint ? to.value + " → " + endPoint.name :
     "Set your final destination", lastMeters, lastWalk, endPoint ? null : "find");
 }
@@ -462,7 +466,8 @@ function selectedTrip(destination) {
       byId("planner").click();
     }
     startPoint = null;
-    showWalks();
+    // Recompute from the selected station before GPS can fail or time out.
+    planWalks();
     locateStart();
     return;
   }
