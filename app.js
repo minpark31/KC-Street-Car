@@ -75,6 +75,24 @@ function moveCar(entry, car) {
   entry.frame=requestAnimationFrame(update);
 }
 
+// Keep the cab upright and put the direction indicator above or below it.
+const streetcarIcons = ["north","south"].map(direction => L.divIcon({
+  className:"live-tram "+direction,iconSize:[44,44],iconAnchor:[22,22],popupAnchor:[0,-19],
+  html:`<svg aria-hidden="true" viewBox="0 0 44 44">
+    <g fill="currentColor" stroke="white" stroke-width="2" stroke-linejoin="round">
+      <path class="tram-tip" d="M15 9 22 1 29 9Z"/>
+      <rect x="8" y="8" width="28" height="28" rx="9"/>
+    </g>
+    <path fill="white" d="M17 12h10q5 0 5 5v10q0 3-3 3h-1l2 3h-3l-2-3h-6l-2 3h-3l2-3h-1q-3 0-3-3V17q0-5 5-5Z"/>
+    <g fill="currentColor">
+      <rect x="18" y="13.5" width="8" height="2" rx="1"/>
+      <rect x="14" y="17" width="16" height="7.5" rx="2"/>
+      <circle cx="16" cy="27.3" r="1.5"/><circle cx="28" cy="27.3" r="1.5"/>
+    </g>
+    <path stroke="white" stroke-width="1.2" d="M22 17v8"/>
+  </svg>`
+}));
+
 function showCars(cars) {
   if (!streetMap) return;
   const signature = JSON.stringify(cars);
@@ -88,10 +106,11 @@ function showCars(cars) {
     keep.add(key);
     let entry=markers.get(key);
     if (!entry) {
-      const marker=L.circleMarker([car.lat,car.lon], {
-        radius:11,color:"white",weight:2,fillOpacity:1,fillColor:north?"#075adb":"#833bb4"
-      }).bindTooltip(north?"↑":"↓",{permanent:true,direction:"center",className:"car-arrow"})
-        .bindPopup(north?"Northbound streetcar":"Southbound streetcar").addTo(vehicleLayer);
+      const label=north?"Northbound streetcar":"Southbound streetcar";
+      const marker=L.marker([car.lat,car.lon], {
+        icon:streetcarIcons[north?0:1],title:label,riseOnHover:true
+      }).bindPopup(label).addTo(vehicleLayer);
+      marker.getElement().setAttribute("aria-label",label);
       entry={marker};
       markers.set(key,entry);
     }

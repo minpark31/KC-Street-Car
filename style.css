@@ -142,7 +142,6 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
 #streetStart:not([hidden]) + #guidance:not(.warning) { color:#074fae; font-size:17px; font-weight:650 }
 #turns ol { position:relative; max-height:14dvh; overflow:auto; margin:3px 0; padding-left:25px }
 #turns li { margin:0; padding:6px 0 }
-.leaflet-tooltip.car-arrow { background:transparent; border:none; box-shadow:none; color:white; font:bold 17px sans-serif; padding:0; }
 #manualStart,#pickMap,#lookup button,#cancelPlace { color:var(--blue); font-weight:600; min-height:44px; font-size:14px }
 #cancelPlace { float:right }
 #search { position:fixed; max-height:85dvh; overflow:auto; z-index:3000; inset:0; margin:auto; background:white; color:#182033 }
@@ -246,3 +245,12 @@ nav button,#editStart,#manualStart,#locate { min-height:44px }
  #view-map:has(#sheet[data-level="2"]) #center,
  #view-map:has(#sheet[data-level="2"]) .leaflet-control-zoom { visibility:hidden }
 }
+
+#streetMap .live-tram svg {
+  display:block; width:44px; height:44px; pointer-events:none;
+  filter:drop-shadow(0 2px 2px #11294755);
+}
+.live-tram.north { color:#075bdc }
+.live-tram.south { color:#782bb6 }
+.live-tram.south .tram-tip { transform:rotate(180deg); transform-origin:22px 22px }
+.live-tram:active svg { scale:.93 }
