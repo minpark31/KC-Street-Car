@@ -97,7 +97,7 @@ new ResizeObserver(()=>{
 }).observe(mapView);
 
 function centerGPS(point,zoom) {
-  const delta=wide.matches ? [-170,0] : [0,(visibleHeight-65)/2];
+  const delta=fullMap ? [0,0] : wide.matches ? [-170,0] : [0,(visibleHeight-65)/2];
   const center=streetMap.unproject(streetMap.project(point,zoom).add(delta),zoom);
   streetMap.setView(center,zoom,{animate:!reduced.matches,duration:.32});
 }
@@ -106,4 +106,41 @@ function reveal(el) {
   if (!reduced.matches && el.animate) el.animate([
     {opacity:.4,transform:"translateY(9px)"},{opacity:1,transform:"translateY(0)"}
   ],{duration:235,easing:"cubic-bezier(.2,.75,.25,1)"});
+}
+
+let fullMap=false, pickingPin=false, mapTap;
+function setFullMap(on) {
+  clearTimeout(mapTap);
+  if (fullMap===on) return;
+  fullMap=on;
+  mapView.classList.toggle("immersive",on);
+  byId("fullToggle").setAttribute("aria-pressed",String(on));
+  byId("fullToggle").querySelector("path").setAttribute("d",on
+    ? "M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"
+    : "M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5");
+  streetMap.invalidateSize({animate:false});
+  if (!on) reveal(panel);
+  if (follow && userDot && streetMap.hasLayer(userDot)) centerGPS(userDot.getLatLng(),streetMap.getZoom());
+}
+function installMapToggle() {
+  const toggle=()=>setFullMap(!fullMap);
+  byId("fullToggle").onclick=toggle;
+  document.addEventListener("keydown",e=>{
+    if (fullMap && e.key==="Escape") setFullMap(false);
+  });
+  let heldUntil=0;
+  const drop=({latlng})=>selectPin([latlng.lat,latlng.lng],"Dropped pin");
+  streetMap.on("contextmenu",e=>{
+    clearTimeout(mapTap);
+    heldUntil=performance.now()+500;
+    drop(e);
+  });
+  streetMap.on("dblclick dragstart zoomstart popupopen",()=>clearTimeout(mapTap));
+  streetMap.on("click",e=>{
+    if (performance.now()<heldUntil || e.originalEvent.target.closest(".leaflet-interactive,.leaflet-popup,.leaflet-control")) return;
+    if (pickingPin) return drop(e);
+    // Let Leaflet claim double taps for zoom before toggling.
+    clearTimeout(mapTap);
+    mapTap=setTimeout(toggle,300);
+  });
 }

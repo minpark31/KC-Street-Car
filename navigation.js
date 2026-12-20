@@ -6,7 +6,7 @@ let path, target, boarding, exitStop, finalWalk, rerouted;
 
 function openMap() {
   if (!streetMap) {
-    streetMap = L.map("streetMap", {maxZoom:19, minZoom:10, zoomSnap:0.1});
+    streetMap = L.map("streetMap", {tapHold:true, maxZoom:19, minZoom:10, zoomSnap:0.1});
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     }).on("tileerror", () => { byId("tileWarning").hidden = false; }).addTo(streetMap);
@@ -16,8 +16,8 @@ function openMap() {
     byId("fit").onclick = () => {
       follow = false;
       streetMap.fitBounds(tripBounds, {
-        paddingTopLeft:[window.innerWidth >= 760 ? 375 : 70, 104],
-        paddingBottomRight:[74,wide.matches?58:Math.min(visibleHeight,heights()[1])+40], maxZoom:16, animate:!reduced.matches && streetMap.getZoom()!=null, duration:.32
+        paddingTopLeft:fullMap?[65,60]:[window.innerWidth >= 760 ? 375 : 70, 104],
+        paddingBottomRight:fullMap?[74,65]:[74,wide.matches?58:Math.min(visibleHeight,heights()[1])+40], maxZoom:16, animate:!reduced.matches && streetMap.getZoom()!=null, duration:.32
       });
     };
     byId("track").onclick = () => watchId === null ? startTracking() : stopTracking();
@@ -148,7 +148,7 @@ function stopTracking() {
   byId("track").textContent = "GPS only";
   byId("sheetBody").scrollTop = 0;
   byId("directions").hidden = true;
-  message("Tap a stop or drop a pin to plan a trip.");
+  message("Tap map for full screen. Hold to drop a pin.");
 }
 
 function startTracking() {
@@ -258,7 +258,7 @@ function setupMapControls() {
   new ResizeObserver(() => {
     if (!byId("view-map").hidden) streetMap.invalidateSize({animate:false});
   }).observe(byId("streetMap"));
-  streetMap.on("click", ({latlng}) => selectPin([latlng.lat,latlng.lng], "Dropped pin"));
+  installMapToggle();
   byId("mapSearch").onclick = () => byId("find").click();
   byId("center").onclick = () => {
     if (watchId === null) return startTracking();
@@ -323,6 +323,7 @@ function refreshMapPlan() {
 }
 
 function selectPin(coords, name) {
+  pickingPin=false;
   follow = false;
   const panel = document.createElement("div");
   panel.textContent = name === "Dropped pin" ? name + " · " + coords.map(x=>x.toFixed(4)).join(", ") : name;
@@ -331,6 +332,7 @@ function selectPin(coords, name) {
       const button = document.createElement("button");
       button.textContent = destination ? "Directions here" : "Start here";
       button.onclick = () => {
+        setFullMap(false);
         const place = {name,coords};
         if (destination) endPoint = place;
         else { cancelLocation(); startPoint = place; }

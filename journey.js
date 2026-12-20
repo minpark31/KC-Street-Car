@@ -25,6 +25,7 @@ function endJourney() {
 }
 
 function notifyRider(text) {
+  setFullMap(false);
   if (level===0) settle(1);
   const alert = byId("stopAlert");
   alert.textContent = text;

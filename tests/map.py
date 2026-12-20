@@ -31,7 +31,7 @@ with sync_playwright() as p:
  t.tap('#phase')
  t.tap('#track')
  t.tap('#fit')
- t.locator('#streetMap').tap(position={'x':120,'y':200})
+ t.locator('#streetMap').click(button='right',position={'x':120,'y':200})
  t.get_by_role('button',name='Start here',exact=True).tap()
  t.tap('#mapSearch')
  t.tap('#cancelPlace')

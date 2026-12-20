@@ -254,3 +254,19 @@ nav button,#editStart,#manualStart,#locate { min-height:44px }
 .live-tram.south { color:#782bb6 }
 .live-tram.south .tram-tip { transform:rotate(180deg); transform-origin:22px 22px }
 .live-tram:active svg { scale:.93 }
+
+#fullToggle {
+ position:absolute; z-index:2; right:16px; bottom:calc(var(--cover,0px) + 80px);
+ width:44px; height:44px; border-radius:50%; background:#fff; color:var(--blue);
+ box-shadow:0 2px 10px #14243d33;
+}
+#fullToggle svg { width:22px; height:22px; stroke-linecap:round; stroke-linejoin:round }
+#view-map.immersive { margin-bottom:0; --cover:0px!important }
+#view-map.immersive :is(#sheet,#mapSearch,#center),main:has(#view-map.immersive) nav { display:none }
+#view-map.immersive #fullToggle { top:calc(14px + env(safe-area-inset-top)); right:max(14px,env(safe-area-inset-right)); bottom:auto }
+#view-map.immersive #streetMap .leaflet-top { top:calc(14px + env(safe-area-inset-top)); left:env(safe-area-inset-left) }
+#view-map.immersive #streetMap .leaflet-bottom { bottom:env(safe-area-inset-bottom) }
+#view-map.immersive #streetMap .leaflet-control-zoom { visibility:visible }
+@media(max-width:759px) {
+ #view-map:not(.immersive):has(#sheet[data-level="2"]) #fullToggle { visibility:hidden }
+}

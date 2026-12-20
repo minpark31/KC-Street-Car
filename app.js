@@ -239,6 +239,8 @@ function drawRoute() {
 
 for (const [id, screen] of Object.entries(screens)) {
   byId(id).onclick = () => {
+    pickingPin=false;
+    setFullMap(false);
     if (screen === "map" || screen === "stops") drawRoute();
     for (const [button, view] of Object.entries(screens)) {
       byId("view-" + view).hidden = view !== screen;
@@ -529,6 +531,7 @@ byId("cancelPlace").onclick = closePlace;
 byId("pickMap").onclick = () => {
   closePlace();
   byId("map").click();
+  pickingPin=true;
   message(choosingStart ? "Tap the map, then Start here." : "Tap the map, then Directions here.");
 };
 
