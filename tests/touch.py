@@ -24,14 +24,20 @@ with sync_playwright() as p:
    a=t.locator('#expand').bounding_box()
    for i in range(11):
     session.send('Input.dispatchTouchEvent',{'type':'touchStart' if i==0 else 'touchMove','touchPoints':[{'x':a['x']+90,'y':a['y']+25+dy*i/10}]})
-    t.wait_for_timeout(16)
+    t.wait_for_timeout(32)
     top=t.locator('#expand').bounding_box()['y']
     assert top>=original-1
     if i==4 and dy==190: assert abs(top-original-76)<3
    session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
   swipe(190)
   check(0)
-  assert t.locator('#expand').bounding_box()['y'] >= height-45
+  y=t.locator('#expand').bounding_box()['y']
+  assert abs(height-y-(80 if width<760 else 44))<2,(width,y)
+  if width<760:
+   t.touchscreen.tap(width-60,y+22)
+   check(1)
+   swipe(190)
+   check(0)
   swipe(-min(500,height*.75))
   check(1)
   assert abs(t.locator('#expand').bounding_box()['y']-original)<1

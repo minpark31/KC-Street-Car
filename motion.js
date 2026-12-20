@@ -11,7 +11,9 @@ let resting=392, bottom=0, travel=392, progress=1;
 function measureSheet() {
   bottom=wide.matches?16:tabs.offsetHeight;
   resting=Math.min(392, (mapView.clientHeight-bottom)*.51);
-  travel=resting+bottom-44;
+  // Tab padding already includes the iOS home indicator inset.
+  const clearance=wide.matches?0:Math.max(36,parseFloat(getComputedStyle(tabs).paddingBottom));
+  travel=resting+bottom-44-clearance;
   panel.style.setProperty("--rest",resting+"px");
   panel.style.setProperty("--base",bottom+"px");
 }
@@ -33,7 +35,7 @@ function settle(next, speed=0, instant=false) {
   level=next?1:0;
   panel.dataset.level=level;
   grip.setAttribute("aria-expanded",String(!!level));
-  grip.setAttribute("aria-label",level?"Drag down for full map":"Drag up to restore trip");
+  grip.setAttribute("aria-label",level?"Drag down for full map":"Tap or drag up to restore trip");
   byId("sheetBody").inert=!level;
   if (!level) byId("sheetBody").scrollTop=0;
   function finish() {
@@ -58,16 +60,19 @@ function settle(next, speed=0, instant=false) {
   springFrame=requestAnimationFrame(tick);
 }
 
+let moved=false;
 grip.onpointerdown=e=>{
   if (!e.isPrimary || e.button!==0) return;
   clearTimeout(mapTap);
   cancelAnimationFrame(springFrame);
+  moved=false;
   grip.setPointerCapture(e.pointerId);
   drag={id:e.pointerId,y:e.clientY,last:e.clientY,t:e.timeStamp,p:progress,v:0};
 };
 grip.onpointermove=e=>{
   if (drag?.id!==e.pointerId) return;
   const dy=drag.y-e.clientY;
+  if (Math.abs(dy)>6) moved=true;
   placeSheet(drag.p+dy/travel);
   const dt=e.timeStamp-drag.t;
   if(dt>0) drag.v=.65*(drag.last-e.clientY)/dt+.35*drag.v;
@@ -82,8 +87,10 @@ grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=e=>{
   const close=changed ? progress+v*155/travel<.5 : fullMap;
   setFullMap(close,v,true);
 };
-// Keyboard and assistive activation. A finger tap on the grip does nothing.
-grip.onclick=e=>{if (!e.detail) setFullMap(!fullMap);};
+grip.onclick=e=>{
+  if (!e.detail) setFullMap(!fullMap);
+  else if (fullMap && !moved) setFullMap(false);
+};
 grip.onkeydown=e=>{
   if (["ArrowUp","ArrowDown"].includes(e.key)) {
     e.preventDefault();
