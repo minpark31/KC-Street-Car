@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 from google.transit.gtfs_realtime_pb2 import FeedMessage
 
 ROOT = Path(__file__).resolve().parent
-ASSETS = {'/index.html', '/style.css', '/skyline.webp', '/streetcar.svg',
+ASSETS = {'/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png','/index.html', '/style.css', '/skyline.webp', '/streetcar.svg',
           '/app.js', '/journey.js', '/navigation.js', '/motion.js', '/streets.js', '/tracks.js',
           '/vendor/leaflet.js', '/vendor/leaflet.css'}
 lock = threading.Lock()
@@ -66,6 +66,11 @@ def snapshot():
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if self.path != "/api/live":
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def send_head(self):
         self.path = self.path.split('?')[0]
         if self.path == '/':
