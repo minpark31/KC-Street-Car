@@ -77,7 +77,13 @@ grip.onpointermove=e=>{
 grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=e=>{
   if (drag?.id!==e.pointerId) return;
   const v=e.timeStamp-drag.t>90?0:drag.v;
+  const down=e.clientY-drag.y;
   drag=null;
+  if (ignoreTap && e.type==="pointerup" && (down>=60 || (down>=32 && v<-.65))) {
+    settle(level,0,true);
+    setFullMap(true);
+    return;
+  }
   const stops=heights(), projected=visibleHeight+v*145;
   const nearest=stops.reduce((a,x,i)=>Math.abs(x-projected)<Math.abs(stops[a]-projected)?i:a,0);
   settle(ignoreTap && e.type==="pointerup"?nearest:level,v);
@@ -141,6 +147,6 @@ function installMapToggle() {
     if (pickingPin) return drop(e);
     // Let Leaflet claim double taps for zoom before toggling.
     clearTimeout(mapTap);
-    mapTap=setTimeout(toggle,300);
+    if (fullMap) mapTap=setTimeout(()=>setFullMap(false),300);
   });
 }

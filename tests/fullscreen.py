@@ -12,6 +12,14 @@ with sync_playwright() as p:
   t.touchscreen.tap(90,210)
   t.wait_for_timeout(500)
  tap()
+ assert t.is_visible('#sheet')
+ a=t.locator('#expand').bounding_box()
+ c=t.context.new_cdp_session(t)
+ for i in range(11):
+  c.send('Input.dispatchTouchEvent',{'type':'touchStart' if i==0 else 'touchMove','touchPoints':[{'x':a['x']+80,'y':a['y']+20+10*i}]})
+  t.wait_for_timeout(16)
+ c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+ t.wait_for_timeout(400)
  assert not t.is_visible('#sheet') and t.locator('#streetMap').bounding_box()['height']==844
  t.mouse.move(105,285)
  t.mouse.down()

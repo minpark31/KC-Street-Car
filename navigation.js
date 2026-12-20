@@ -148,7 +148,7 @@ function stopTracking() {
   byId("track").textContent = "GPS only";
   byId("sheetBody").scrollTop = 0;
   byId("directions").hidden = true;
-  message("Tap map for full screen. Hold to drop a pin.");
+  message("Drag the card down for full screen. Hold to drop a pin.");
 }
 
 function startTracking() {
