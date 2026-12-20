@@ -47,10 +47,11 @@
     <section class="planner">
       <h2><svg viewBox="0 0 24 24"><use href="#route"/></svg>Plan a Trip</h2>
       <div class="places">
-        <button id="locate">◎ Use current location</button>
-        <button id="find">＋ Final destination</button>
+        <button id="find">Where to?</button>
       </div>
-      <button id="manualStart">Enter starting point</button>
+      <div class="startOptions"><button id="locate">◎ Use current location</button>
+        <button id="manualStart">Enter starting point</button></div>
+      <p class="hint">Choose a destination to use your location or enter a start first. Walking endpoints go to routing.openstreetmap.de.</p>
       <div id="tripAddresses" aria-live="polite"><div hidden></div><div hidden></div></div>
       <p id="notice" role="status"></p>
 
@@ -88,9 +89,10 @@
     </div>
     <section id="sheet">
       <button id="expand" aria-expanded="false" aria-controls="steps">
-        <span id="mapTime"></span><span class="badge">–</span><span id="caret">⌃</span>
+        <span id="mapTime"></span><span class="badge">–</span><span id="departure"></span><span id="caret">⌃</span>
       </button>
       <h2 id="routeCaption"></h2>
+      <button id="editStart" hidden></button>
       <div id="mapStops"><label>Board <select id="mapBoard"></select></label><label>Exit <select id="mapExit"></select></label></div>
       <div id="stopAlert" role="alert" hidden></div>
       <div id="streetStart" class="hint" hidden></div>
@@ -98,12 +100,12 @@
       <p id="guidance" role="status">Tap a stop or drop a pin to plan a trip.</p>
       <div class="places">
         <button id="previewWalk" hidden aria-describedby="privacy">Walking routes</button>
-        <button id="navigate" aria-describedby="privacy">Start GPS</button>
+        <button id="navigate" aria-describedby="privacy">Start</button>
         <button id="phase" hidden></button>
         <button id="track">GPS only</button>
         <button id="fit">Show trip</button>
       </div>
-      <p class="hint" id="privacy">Walking routes and Start GPS share walking endpoints with routing.openstreetmap.de. Dots show gaps only. Solid purple shows walking paths.</p>
+      <p class="hint" id="privacy">Route previews and Start share walking endpoints with routing.openstreetmap.de. Dots show gaps only. Solid purple shows walking paths.</p>
       <details id="turns" hidden><summary>Walking turns · OSRM</summary><ol></ol></details>
       <a id="directions" target="_blank" rel="noopener noreferrer" hidden>Walking directions ↗</a>
       <p id="tileWarning" hidden>Street tiles unavailable. Route and stops still shown.</p>
@@ -137,7 +139,7 @@
       <button>Search</button>
     </form>
     <button id="pickMap">Choose on map</button>
-    <p class="hint">Place searches go to Photon as you type. Navigation shares walking endpoints only when enabled.</p>
+    <p class="hint">Place searches go to Photon as you type. Selecting a destination uses your location unless you set a start. Walking endpoints go to routing.openstreetmap.de.</p>
     <p id="resultTitle" role="status"></p>
     <div id="results"></div>
     <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>

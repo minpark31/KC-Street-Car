@@ -23,7 +23,7 @@ function openMap() {
     byId("track").onclick = () => watchId === null ? startTracking() : stopTracking();
   }
   streetMap.invalidateSize();
-  if (watchId === null) paintTrip();
+  if (watchId === null) { paintTrip(); byId("sheet").scrollTop = 0; }
 }
 
 let walkPreview;
@@ -45,6 +45,7 @@ function previewLegs(legs, line) {
     const controller = new AbortController();
     walkPreview = controller;
     button.disabled = true;
+    button.hidden = true;
     status.hidden = false;
     status.textContent = "Finding walking paths…";
     const labels = [];
@@ -67,7 +68,12 @@ function previewLegs(legs, line) {
         overlay.removeLayer(gaps[i]);
         gaps[i] = layer;
         tripBounds.extend(layer.getBounds());
-        labels.push(label+" · "+formatDistance(route.distance));
+        const mins = walkMinutes(route.distance);
+        if (label === "To stop") { firstWalk = mins; firstMeters = route.distance; }
+        else { lastWalk = mins; lastMeters = route.distance; }
+        showWalks();
+        renderTimes();
+        labels.push(label+" · "+mins+" min");
       } catch {
         if (controller.signal.aborted) return;
         labels.push(label+" unavailable");
@@ -92,6 +98,7 @@ function paintTrip() {
   path = walkOnly ? [] : points.slice(stations[i], stations[j]+1);
   finalWalk = walkOnly;
   const start = startPoint?.coords || boarding;
+  if (startPoint && endPoint && watchId === null) message("Tap Start for live GPS guidance.");
   const fit = [start, ...path, target];
   const legs = walkOnly ? [[start,target,"Walk"]] :
     [[start,boarding,"To stop"],[exitStop,target,"From stop"]];
@@ -99,6 +106,7 @@ function paintTrip() {
   line(points, {color:"#78889f",weight:4});
   if (path.length) line(path, {color:"#075bdc",weight:6});
   previewLegs(legs.filter(([a,b])=>distance(a,b)>10),line);
+  if (startPoint && endPoint && !tripGuide && !byId("previewWalk").hidden) byId("previewWalk").click();
   function mark(point, label, color, permanent, side, name = label) {
     const text = document.createElement("span");
     text.textContent = label;
@@ -289,6 +297,8 @@ function updateSteps() {
 
 function updatePanel() {
   byId("mapSearch").querySelector("span").textContent = endPoint?.name || "Search destinations";
+  byId("editStart").hidden = !startPoint;
+  byId("editStart").textContent = "From " + (startPoint?.name || from.value) + " · Edit";
   byId("mapStops").hidden = walkOnly;
   for (const [id,source] of [["mapBoard",from],["mapExit",to]]) {
     const select = byId(id);
@@ -307,13 +317,13 @@ function updatePanel() {
 }
 
 function refreshMapPlan() {
-  if (tripGuide) stopTracking();
+  if (watchId !== null) stopTracking();
   streetMap.closePopup();
   byId("directions").hidden = true;
   rerouted = false;
   drawRoute();
   paintTrip();
-  message(watchId === null ? "Tap a stop or drop a pin to plan a trip." : "Route updated. Tracking your location.");
+  if (watchId !== null) message("Route updated. Tracking your location.");
 }
 
 function selectPin(coords, name) {
@@ -328,8 +338,7 @@ function selectPin(coords, name) {
         const place = {name,coords};
         if (destination) endPoint = place;
         else { cancelLocation(); startPoint = place; }
-        planWalks();
-        refreshMapPlan();
+        selectedTrip(destination);
       };
       panel.append(button);
     }

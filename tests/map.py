@@ -12,14 +12,14 @@ with sync_playwright() as p:
  t.tap('#results button')
  t.tap('#find')
  t.get_by_role('button',name='UMKC Conservatory',exact=True).tap()
- t.tap('#map')
+ assert t.is_visible('#view-map')
  assert t.input_value('#mapBoard')=='Westport'
  assert t.input_value('#mapExit')=='UMKC'
  assert 'origin=39.0529' in t.get_attribute('#google','href')
  t.select_option('#mapBoard','Southmoreland')
  assert t.input_value('#origin')=='Southmoreland'
  t.select_option('#mapBoard','Westport')
- t.tap('#previewWalk')
+ assert t.is_visible('#walkStatus')
  t.wait_for_function("!document.querySelector('#previewWalk').disabled",timeout=27000)
  assert "unavailable" not in t.inner_text("#walkStatus")
  print(t.inner_text('#walkStatus'),errors,flush=True)

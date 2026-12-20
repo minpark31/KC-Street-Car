@@ -170,3 +170,10 @@ main:has(#view-map:not([hidden])) nav { flex:none; margin:0; padding-inline:max(
 #walkStatus { margin:5px 0; color:#6826ad }
 #mapSearch,#center { z-index:2 }
 #streetMap .leaflet-popup-content button { padding:8px 12px; min-height:44px }
+#find,#sheet #navigate { background:#075bdc; color:white; min-height:48px; font-size:18px }
+#sheet #navigate { flex-basis:100% }
+.startOptions { display:flex; justify-content:space-between; gap:8px }
+#locate,#editStart { font-size:14px; color:#0752be; font-weight:600; min-height:36px }
+#departure { font-size:13px; color:#475468 }
+#editStart { text-align:left; overflow-wrap:anywhere }
+.planner .hint { margin:0 0 10px }

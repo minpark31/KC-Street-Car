@@ -74,6 +74,7 @@ function renderTimes() {
   byId("then").textContent = times.length>1 ? "Then "+times.slice(1).join(" min • ")+" min"
     : times.length ? "Swiftly · Next departure" : "No live predictions";
   const trip = trips.find(t=>t.depart>=now+firstWalk*60 && t.arrive>=t.depart);
+  byId("departure").textContent = walkOnly ? "" : trip ? "Departs in "+minutes(trip.depart-now)+" min" : "No live ETA";
   const wait = walkOnly ? 0 : trip ? minutes(trip.depart-now)-firstWalk : null;
   const ride = walkOnly ? 0 : trip ? minutes(trip.arrive-trip.depart) : null;
   const total = ride===null ? null : firstWalk+wait+ride+lastWalk;
@@ -177,7 +178,7 @@ for (const [id, screen] of Object.entries(screens)) {
     }
     byId(id).setAttribute("aria-current", "page");
     if (screen === "map") openMap();
-    else stopTracking();
+    else { clearPreview(); stopTracking(); }
     window.scrollTo(0, 0);
   };
 }
@@ -307,9 +308,9 @@ function showWalks() {
   const active = startPoint || endPoint;
   byId("walking").hidden = !active;
   byId("walkInfo").textContent = "Walking: " + (firstWalk + lastWalk) + " min · " + formatDistance(firstMeters + lastMeters) +
-    " total. Straight-line estimate at 3 mph.";
+    " total. Approximate at 3 mph.";
   byId("locate").textContent = startPoint?.name === "Current location" ? "◎ Refresh location" : "◎ Use current location";
-  byId("find").textContent = endPoint ? "Change destination" : "＋ Final destination";
+  byId("find").textContent = endPoint ? "Change destination" : "Where to?";
   document.querySelector(".arrival").hidden = walkOnly;
   document.querySelector(".journey").hidden = walkOnly;
   byId("reverse").disabled = walkOnly;
@@ -380,7 +381,25 @@ function cancelLocation() {
   byId("locate").disabled = false;
 }
 
-byId("locate").onclick = () => {
+function selectedTrip(destination) {
+  if (destination && (!startPoint || (startPoint.name === "Current location" && Date.now() - startPoint.fixedAt > 30000))) {
+    if (!byId("view-map").hidden) {
+      streetMap.closePopup();
+      byId("planner").click();
+    }
+    startPoint = null;
+    showWalks();
+    locateStart();
+    return;
+  }
+  planWalks();
+  if (!byId("view-map").hidden) refreshMapPlan();
+  else if (endPoint && startPoint) byId("map").click();
+}
+
+byId("editStart").onclick = () => openPlace(true);
+byId("locate").onclick = () => locateStart();
+function locateStart() {
   const request = ++gpsRequest;
   const status = byId("notice");
   const timer = setTimeout(() => failed({code:3}), 13000);
@@ -394,6 +413,7 @@ byId("locate").onclick = () => {
     if (!finish()) return;
     const reason = error?.code === 1 ? "Location blocked. Allow location for this site in Safari or your browser."
       : error?.code === 3 ? "GPS timed out." : "GPS is unavailable in this browser.";
+    showWalks();
     status.textContent = reason + " Tap Enter starting point to use an address or map pin.";
   }
   byId("locate").disabled = true;
@@ -402,15 +422,17 @@ byId("locate").onclick = () => {
     if (!finish()) return;
     const point = [coords.latitude, coords.longitude];
     if (!nearLine(point)) {
+      showWalks();
       status.textContent = "Outside the KC Streetcar area. Tap Enter starting point to plan from Kansas City.";
       return;
     }
     if (endPoint?.name === "Current location") endPoint = null;
-    startPoint = {name:"Current location", coords:point};
+    startPoint = {name:"Current location", coords:point, fixedAt:Date.now()};
     planWalks();
     if (!walkOnly) status.textContent = "Location found. Board at " + from.value + ".";
     if (coords.accuracy > 200) status.textContent += " Low GPS accuracy. Check your station.";
     if (!byId("view-map").hidden) refreshMapPlan();
+    else if (endPoint) byId("map").click();
   }
   try {
     navigator.geolocation.getCurrentPosition(found, failed, {enableHighAccuracy:true, timeout:12000, maximumAge:30000});
@@ -450,8 +472,7 @@ function suggestions(places, title, append = false) {
       if (choosingStart) startPoint = place;
       else endPoint = place;
       closePlace();
-      planWalks();
-      if (!byId("view-map").hidden) refreshMapPlan();
+      selectedTrip(!choosingStart);
     };
     return button;
   });
