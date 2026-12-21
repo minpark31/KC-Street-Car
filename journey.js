@@ -1,5 +1,4 @@
 // Optional foreground navigation. The ordinary GPS watch never requests walking routes.
-let tripGuide = null;
 let lastRouteRequest = -Infinity;
 
 function clearWalking(g) {
@@ -25,6 +24,9 @@ function endJourney() {
   byId("track").hidden = false;
 }
 
+const approachMode=byId("approachMode");
+approachMode.value=readLocal("kc-approach","on");
+approachMode.onchange=()=>saveLocal("kc-approach",approachMode.value);
 const alertMode = byId("alertMode");
 try {
   const saved = localStorage.getItem("exitSound");
@@ -45,7 +47,7 @@ function prepareSounds() {
   if (!Audio) return;
   audioContext ??= new Audio();
   if (audioContext.state !== "running") audioContext.resume().catch(()=>{});
-  for (const key of ["prepare","exit"]) {
+  for (const key of ["prepare","exit","north","south"]) {
     if (buffers.has(key)) continue;
     const clip = fetch("KC-Orchestra-"+key+".mp3")
       .then(response => {
@@ -134,6 +136,7 @@ byId("phase").onclick = () => {
 function board(g) {
   clearWalking(g);
   g.stage = "ride";
+  g.ride = g.waitingFor || currentPick;
   syncRider();
   g.slow = 0;
   byId("phase").textContent = "I’m off";
@@ -165,6 +168,7 @@ function advanceJourney(here,coords) {
     const gap = distance(here,boarding);
     if (gap <= threshold) {
       g.nearBoard = true;
+      renderTimes();
       clearWalking(g);
       return message("At " + from.value + ". Board " + direction + "bound and tap I’m on board.");
     }
@@ -196,6 +200,9 @@ function advanceJourney(here,coords) {
       if (d < offset) { offset=d; index=k; }
     });
     const progress = shape.stations[g.first]+index;
+    const ahead=shape.stations.slice(g.first+1,g.last+1).filter(k=>k>progress);
+    const count=Math.max(1,ahead.length);
+    g.remaining=count+" stop"+(count>1?"s":"")+" left · Next "+routes[direction][g.last-count+1];
     const previous = platforms[direction][g.last-1];
     if (offset < 65 && (progress >= shape.stations[g.last-1] || distance(previous,here)<45)) nextStop(g);
     g.best = Math.min(g.best,gap);
@@ -344,6 +351,9 @@ function walking(g,goal,name) {
   if (g.offPath >= 3 && Date.now()-lastRouteRequest > 10000) {
     clearWalking(g);
     return requestWalk(g,goal,name);
+  }
+  if (g.stage==="approach") {
+    g.minutesLeft = walkMinutes(meters + g.steps.slice(match+1).reduce((a,s)=>a+(s.distance||0),0));
   }
   const segment = g.steps[match];
   const current = match === 0 ? instruction(segment,name) :

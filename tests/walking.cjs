@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
-const ctx = {byId: () => ({})};
+const ctx = {byId: () => ({}),readLocal:()=> "on",document:{querySelectorAll:()=>[]}};
 vm.runInNewContext(fs.readFileSync("journey.js","utf8"),ctx);
 const step = (type, modifier, distance, before, after, coordinates, name="") => ({
   maneuver:{type,modifier,bearing_before:before,bearing_after:after},

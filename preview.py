@@ -11,4 +11,5 @@ def public_feed():
 
 if __name__ == '__main__':
     server.snapshot=public_feed
+    server.threading.Thread(target=server.push.run,args=(public_feed,),daemon=True).start()
     server.ThreadingHTTPServer(('0.0.0.0',3000),server.Handler).serve_forever()

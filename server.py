@@ -1,5 +1,6 @@
 """Single-process Swiftly proxy and static app server."""
 import getpass
+import push
 import json
 import os
 import threading
@@ -11,7 +12,7 @@ from urllib.request import Request, urlopen
 from google.transit.gtfs_realtime_pb2 import FeedMessage
 
 ROOT = Path(__file__).resolve().parent
-ASSETS = {'/KC-Orchestra-prepare.mp3', '/KC-Orchestra-exit.mp3', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png','/index.html', '/style.css', '/skyline.webp', '/streetcar.svg',
+ASSETS = {'/smart.js','/reminder.js','/sw.js','/KC-Orchestra-north.mp3','/KC-Orchestra-south.mp3','/KC-Orchestra-prepare.mp3', '/KC-Orchestra-exit.mp3', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png','/index.html', '/style.css', '/skyline.webp', '/streetcar.svg',
           '/app.js', '/journey.js', '/navigation.js', '/motion.js', '/streets.js', '/tracks.js',
           '/vendor/leaflet.js', '/vendor/leaflet.css'}
 lock = threading.Lock()
@@ -36,7 +37,9 @@ def read_feed(kind, key):
         updated = min(stamp, item.timestamp or stamp)
         if not -30 <= now - updated <= 90:
             continue
-        row = dict(direction=trip.direction_id, updated=updated)
+        row = dict(direction=trip.direction_id, updated=updated, trip=trip.trip_id,
+                   vehicle=item.vehicle.id, number=item.vehicle.label or item.vehicle.id,
+                   day=trip.start_date)
         if kind == 'trip-updates':
             stops = {}
             for s in item.stop_time_update:
@@ -80,7 +83,33 @@ class Handler(SimpleHTTPRequestHandler):
             return
         return super().send_head()
 
+    def send_json(self, data):
+        body=json.dumps(data).encode()
+        self.send_response(200)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        if self.path != "/api/reminder":
+            return self.send_error(404)
+        if self.headers.get("Content-Type")!="application/json" or self.headers.get("Sec-Fetch-Site","same-origin")!="same-origin":
+            return self.send_error(403)
+        try:
+            size=int(self.headers["Content-Length"])
+            if not 0<size<4096:
+                raise ValueError()
+            data=json.loads(self.rfile.read(size))
+            result=push.register(data,snapshot)
+        except (ValueError,KeyError,TypeError):
+            return self.send_error(400)
+        self.send_json(result)
+
     def do_GET(self):
+        if self.path=="/api/push-key":
+            return self.send_json(dict(key=push.public))
         if self.path != '/api/live':
             return super().do_GET()
         body = snapshot()
@@ -101,5 +130,6 @@ if __name__ == '__main__':
     if not key or not key.strip():
         raise SystemExit("Configure SWIFTLY_API_KEY in the service environment.")
     key = key.strip()
+    threading.Thread(target=push.run,args=(snapshot,),daemon=True).start()
     host = "0.0.0.0" if hosted else "127.0.0.1"
     ThreadingHTTPServer((host, int(os.getenv("PORT", "3000"))), Handler).serve_forever()

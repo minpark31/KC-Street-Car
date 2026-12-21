@@ -135,18 +135,16 @@ function renderTimes() {
   const dest = ids[routes[direction].indexOf(to.value)];
   const trips = live.trips.filter(t => fresh(t) && t.direction === Number(direction==="south")
     && t.stops[origin]?.[1] >= now)
-    .map(t => ({depart:t.stops[origin][1], arrive:t.stops[dest]?.[0]}))
+    .map(t => ({...t,depart:t.stops[origin][1], arrive:t.stops[dest]?.[0]}))
     .sort((a,b)=>a.depart-b.depart);
   const minutes = seconds => Math.ceil(seconds/60);
-  const times = trips.slice(0,3).map(t=>minutes(t.depart-now));
+  const trip = smartDepartures(trips,now,origin,dest);
+  const next = trip || trips[0];
   const clock = byId("clock");
-  const nextTime = String(times[0] ?? "–");
+  const nextTime = next ? String(minutes(next.depart-now)) : "–";
   if (clock.textContent !== nextTime) { clock.textContent=nextTime; reveal(clock); }
-  byId("then").textContent = times.length>1 ? "Then "+times.slice(1).join(" min • ")+" min"
-    : times.length ? "Swiftly · Next departure" : "No live predictions";
-  const trip = trips.find(t=>t.depart>=now+firstWalk*60 && t.arrive>=t.depart);
   byId("departure").textContent = walkOnly ? "" : trip ? "Departs in "+minutes(trip.depart-now)+" min" : "No live ETA";
-  const wait = walkOnly ? 0 : trip ? minutes(trip.depart-now)-firstWalk : null;
+  const wait = walkOnly ? 0 : trip ? Math.max(0,minutes(trip.depart-now)-firstWalk) : null;
   const ride = walkOnly ? 0 : trip ? minutes(trip.arrive-trip.depart) : null;
   const total = ride===null ? null : firstWalk+wait+ride+lastWalk;
   for (const [id,value] of Object.entries({wait,ride,rideTime:ride,total,mapTime:total}))
@@ -155,6 +153,16 @@ function renderTimes() {
   document.querySelector("#view-map .badge").textContent = walkOnly?"WALK":trip?"LIVE":"–";
   byId("source").textContent = walkOnly ? "Estimated walking time" : trip ?
     "Swiftly · Live departures and estimated walking times" : "No live estimate for this trip";
+  const g=tripGuide;
+  if (g && g.stage!=="approach") {
+    const riding=g.stage==="ride";
+    const run=riding && g.ride?.trip && live.trips.find(t=>fresh(t) && t.trip===g.ride.trip && t.day===g.ride.day);
+    const eta=run?.stops[dest]?.[0];
+    const known=riding && eta>=now;
+    byId("mapTime").textContent=known?minutes(eta-now)+" min":riding?"On board":"Walking";
+    byId("departure").textContent=riding?"To "+to.value:"To destination";
+    document.querySelector("#view-map .badge").textContent=known?"LIVE":riding?"RIDE":"WALK";
+  }
   if (!byId("view-map").hidden) updateSteps();
 }
 
@@ -388,6 +396,7 @@ function showWalks() {
   preview.hidden = !!startPoint || !endPoint;
   preview.textContent = preview.hidden ? "" :
     "Preview from " + from.value + " station. Travel to the station is not included.";
+  syncPlan();
   const rows = byId("tripAddresses").children;
   showAddress(rows[0], "From", startPoint);
   showAddress(rows[1], "To", endPoint);
@@ -597,6 +606,7 @@ function openPlace(start) {
   byId("searchTitle").textContent = start ? "Starting point" : "Final destination";
   input.value = "";
   suggestions(landmarks, "Popular places");
+  renderSaved();
   if (search.showModal) search.showModal();
   else search.setAttribute("open", "");
   input.focus();

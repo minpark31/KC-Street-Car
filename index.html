@@ -4,20 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>KC Streetcar · Trip planner</title>
-  <link rel="manifest" href="manifest.webmanifest?v=touch14">
-  <link rel="apple-touch-icon" href="icon-180.png?v=touch14">
+  <link rel="manifest" href="manifest.webmanifest?v=touch20">
+  <link rel="apple-touch-icon" href="icon-180.png?v=touch20">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="KC Streetcar">
   <meta name="theme-color" content="#075bdc">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=touch14">
+  <link rel="stylesheet" href="style.css?v=touch20">
   <script defer src="vendor/leaflet.js"></script>
   <script defer src="tracks.js"></script>
-  <script defer src="motion.js?v=touch14"></script>
-  <script defer src="navigation.js?v=touch14"></script>
-  <script defer src="app.js?v=touch14"></script>
+  <script defer src="motion.js?v=touch20"></script>
+  <script defer src="navigation.js?v=touch20"></script>
+  <script defer src="smart.js?v=touch20"></script>
+  <script defer src="reminder.js?v=touch20"></script>
+  <script defer src="app.js?v=touch20"></script>
   <script defer src="streets.js"></script>
-  <script defer src="journey.js?v=touch14"></script>
+  <script defer src="journey.js?v=touch20"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -39,7 +41,7 @@
       <svg class="marker" viewBox="0 0 24 24"><use href="#pin"/></svg>
       <span class="badge">–</span>
       <div class="location">
-        Next departure at
+        <span id="serviceTitle">Next departure at</span>
         <div class="picker"><select id="station" aria-label="Next streetcar at"></select></div>
         <div class="picker direction"><select id="direction" aria-label="Direction">
           <option value="north">Northbound</option><option value="south">Southbound</option>
@@ -48,6 +50,12 @@
       <div class="countdown">
         <div role="timer"><strong id="clock">–</strong> min</div>
         <div id="then"></div>
+      </div>
+      <div id="advice" hidden></div>
+      <div id="otherCars"></div>
+      <div id="reminders" hidden>
+        <button id="remind">Remind me when to leave</button>
+        <small id="pushStatus" role="status"></small>
       </div>
     </section>
     <section class="planner">
@@ -87,8 +95,10 @@
         <span aria-label="Streetcar ride"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#train"/></svg><strong id="rideTime"></strong></span>
         <span aria-label="Final walk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="3" r="1.6" fill="currentColor"/><path d="M6 13l1-4 5-3 3 5 4 2M12 6l-2 9 5 2 2 5M10 15l-2 4-4 3"/></svg><strong id="walkOut"></strong></span>
       </div>
+      <p id="comparison" hidden></p>
       <button id="viewRoute">View route</button>
     </section>
+    <div id="saved"><button id="savePlace">☆ Save destination</button><div id="favorites"></div></div>
     <small id="source">Checking Swiftly…</small>
   </article>
   <article id="view-stops" hidden><section>
@@ -109,6 +119,7 @@
         <span id="mapTime"></span><span class="badge">–</span><span id="departure"></span>
       </button>
       <div id="sheetBody"><h2 id="routeCaption"></h2>
+      <div id="mapCar" hidden></div>
       <button id="editStart" hidden></button>
       <div id="mapStops"><label>Board <select id="mapBoard"></select></label><label>Exit <select id="mapExit"></select></label></div>
       <div id="stopAlert" role="alert" hidden></div>
@@ -136,7 +147,10 @@
   </article>
   <article id="view-more" hidden>
   <section id="alerts">
-    <h2>Exit alerts</h2>
+    <h2>Ride alerts</h2>
+    <label>Approach<select id="approachMode"><option value="on">2 min before</option><option value="off">Off</option></select></label>
+    <button data-cue="north">▶ Northbound · Orchestra</button>
+    <button data-cue="south">▶ Southbound · Orchestra</button>
     <label>Sound <select id="alertMode">
       <option value="music">Orchestra</option><option value="voice">Voice</option><option value="off">Off</option>
     </select></label>
@@ -145,7 +159,7 @@
     <button data-cue="exit">▶ Exit here · At your stop</button>
     <small id="audioStatus" role="status"></small>
   </section><section>
-    <h2>About KC Streetcar</h2><p>Touch 1.4</p>
+    <h2>About KC Streetcar</h2><p>Touch 2.0</p>
     <div id="about">
       <p>Swiftly · Route 601. Blue streetcars point north, purple ones south. Missing predictions are shown as a dash.</p>
       <p>Full-length trips serve City Market northbound and Delaware southbound. Reversing a trip substitutes the corresponding loop stop.</p>
@@ -167,7 +181,8 @@
     </form>
     <button id="useHere">Use current location</button>
     <button id="pickMap">Choose on map</button>
-    <p class="hint">Place searches go to Photon as you type. Selecting a destination uses your location unless you set a start. Walking endpoints go to routing.openstreetmap.de.</p>
+    <p class="hint">Place searches go to Photon as you type. Selecting a destination uses your location unless you set a start. Walking and direct comparison endpoints go to routing.openstreetmap.de.</p>
+    <div id="savedSearch"></div>
     <p id="resultTitle" role="status"></p>
     <div id="results"></div>
     <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>

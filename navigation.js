@@ -12,6 +12,7 @@ function openMap() {
     }).on("tileerror", () => { byId("tileWarning").hidden = false; }).addTo(streetMap);
     overlay = L.layerGroup().addTo(streetMap);
     setupMapControls();
+    streetMap.on("zoomend",renderTimes);
     streetMap.on("moveend zoomend resize",queueLabels);
     streetMap.on("dragstart", () => { follow = false; });
     byId("fit").onclick = () => {
@@ -54,17 +55,9 @@ function previewLegs(legs, line) {
     for (const [i,[a,b,label]] of legs.entries()) {
       if (i) await new Promise(resolve=>setTimeout(resolve,1100));
       if (controller.signal.aborted) return;
-      const pair = [a,b].map(([lat,lon])=>lon.toFixed(5)+","+lat.toFixed(5)).join(";");
-      const request = new AbortController();
-      controller.signal.addEventListener("abort",()=>request.abort(),{once:true});
-      const timer = setTimeout(()=>request.abort(),10000);
       try {
-        const response = await fetch("https://routing.openstreetmap.de/routed-foot/route/v1/driving/"+pair+
-          "?geometries=geojson&overview=full",{signal:request.signal,referrerPolicy:"no-referrer"});
-        const data = await response.json();
+        const route = await footRoute(a,b);
         if (controller.signal.aborted) return;
-        const route = data.routes[0];
-        if (!response.ok || !route || data.waypoints.some(p=>p.distance>75)) throw Error();
         const coords = route.geometry.coordinates.map(([lon,lat])=>[lat,lon]);
         const layer = line(coords,{color:"#7339ca",weight:5}).bringToBack();
         overlay.removeLayer(gaps[i]);
@@ -79,7 +72,7 @@ function previewLegs(legs, line) {
       } catch {
         if (controller.signal.aborted) return;
         labels.push(label+" unavailable");
-      } finally { clearTimeout(timer); }
+      }
     }
     status.textContent = labels.join(" / ");
     button.disabled = false;
@@ -432,7 +425,7 @@ function layoutLabels() {
   const map=streetMap.getContainer(), frame=map.getBoundingClientRect();
   const zoom=streetMap.getZoom();
   const boxes=[];
-  for (const el of mapView.querySelectorAll("#sheet,#mapSearch,#center,#fullToggle,.leaflet-control,.live-tram,.rider")) {
+  for (const el of mapView.querySelectorAll("#sheet,#mapSearch,#center,#fullToggle,.leaflet-control,.live-tram,.carNum,.rider")) {
     if (getComputedStyle(el).visibility==="hidden") continue;
     const r=el.getBoundingClientRect();
     if (r.width) boxes.push(r);
