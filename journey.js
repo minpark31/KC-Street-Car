@@ -15,6 +15,7 @@ function clearWalking(g) {
 
 function endJourney() {
   if (!tripGuide) return;
+  stopSound();
   clearWalking(tripGuide);
   tripGuide = null;
   if (!byId("view-map").hidden) paintTrip();
@@ -24,7 +25,69 @@ function endJourney() {
   byId("track").hidden = false;
 }
 
-function notifyRider(text) {
+const alertMode = byId("alertMode");
+try {
+  const saved = localStorage.getItem("exitSound");
+  if (["music","voice","off"].includes(saved)) alertMode.value = saved;
+} catch {}
+let audioContext, currentSound, soundToken = 0;
+const buffers = new Map();
+
+function stopSound() {
+  soundToken++;
+  currentSound?.stop();
+  currentSound = null;
+}
+
+// Unlock audio during a user gesture, before a later GPS callback needs it.
+function prepareSounds() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  audioContext ??= new Audio();
+  if (audioContext.state !== "running") audioContext.resume().catch(()=>{});
+  for (const key of ["prepare","exit"]) {
+    if (buffers.has(key)) continue;
+    const clip = fetch("KC-Orchestra-"+key+".mp3")
+      .then(response => {
+        if (!response.ok) throw Error("Missing cue");
+        return response.arrayBuffer();
+      }).then(data => audioContext.decodeAudioData(data))
+      .catch(()=>{ buffers.delete(key); return null; });
+    buffers.set(key,clip);
+  }
+}
+
+async function playSound(key, preview=false) {
+  stopSound();
+  const token = soundToken;
+  const status = byId("audioStatus");
+  status.textContent = "";
+  try {
+    prepareSounds();
+    const data = await buffers.get(key);
+    if (token !== soundToken) return;
+    if (!data || audioContext.state !== "running") throw Error("Audio unavailable");
+    const source = audioContext.createBufferSource();
+    source.buffer = data;
+    source.connect(audioContext.destination);
+    currentSound = source;
+    source.onended = () => { if (currentSound === source) currentSound = null; };
+    source.start();
+  } catch {
+    if (preview) status.textContent = "Audio unavailable. Tap again to retry.";
+    else byId("stopAlert").textContent += " Sound unavailable.";
+  }
+}
+
+alertMode.onchange = () => {
+  stopSound();
+  try { localStorage.setItem("exitSound",alertMode.value); } catch {}
+};
+for (const button of document.querySelectorAll("[data-cue]")) {
+  button.onclick = () => playSound(button.dataset.cue,true);
+}
+
+function notifyRider(text, cue) {
   setFullMap(false);
   if (level===0) settle(1);
   const alert = byId("stopAlert");
@@ -32,7 +95,8 @@ function notifyRider(text) {
   alert.hidden = false;
   byId("sheetBody").scrollTop = 0;
   navigator.vibrate?.([250,120,250]);
-  if (window.speechSynthesis) {
+  if (alertMode.value === "music") playSound(cue);
+  if (alertMode.value === "voice" && window.speechSynthesis) {
     speechSynthesis.cancel();
     const notice = new SpeechSynthesisUtterance(text);
     notice.lang = "en-US";
@@ -43,6 +107,7 @@ function notifyRider(text) {
 byId("navigate").onclick = () => {
   if (!navigator.geolocation) return message("Location access requires HTTPS.",true);
   if (watchId !== null) stopTracking();
+  if (!walkOnly && alertMode.value === "music") { try { prepareSounds(); } catch {} }
   clearPreview();
   byId("previewWalk").hidden = true;
   byId("mapStops").hidden = true;
@@ -77,9 +142,9 @@ function board(g) {
 }
 
 function nextStop(g) {
-  if (g.warned) return;
+  if (g.warned || g.atExit) return;
   g.warned = true;
-  notifyRider("Next stop: " + to.value + ". Get ready to exit.");
+  notifyRider("Next stop: " + to.value + ". Get ready to exit.","prepare");
 }
 
 function beginFinal(g) {
@@ -111,7 +176,7 @@ function advanceJourney(here,coords) {
     if (gap <= threshold) {
       if (!g.atExit) {
         g.atExit = true;
-        notifyRider("Exit here at " + to.value + ".");
+        notifyRider("Exit here at " + to.value + ".","exit");
       }
       if (coords.speed != null && coords.speed < 2.2 && ++g.slow >= 2) {
         beginFinal(g);

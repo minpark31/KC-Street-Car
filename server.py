@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 from google.transit.gtfs_realtime_pb2 import FeedMessage
 
 ROOT = Path(__file__).resolve().parent
-ASSETS = {'/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png','/index.html', '/style.css', '/skyline.webp', '/streetcar.svg',
+ASSETS = {'/KC-Orchestra-prepare.mp3', '/KC-Orchestra-exit.mp3', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png','/index.html', '/style.css', '/skyline.webp', '/streetcar.svg',
           '/app.js', '/journey.js', '/navigation.js', '/motion.js', '/streets.js', '/tracks.js',
           '/vendor/leaflet.js', '/vendor/leaflet.css'}
 lock = threading.Lock()

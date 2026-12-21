@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>KC Streetcar · Trip planner</title>
-  <link rel="manifest" href="manifest.webmanifest?v=touch13">
-  <link rel="apple-touch-icon" href="icon-180.png?v=touch13">
+  <link rel="manifest" href="manifest.webmanifest?v=touch14">
+  <link rel="apple-touch-icon" href="icon-180.png?v=touch14">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="KC Streetcar">
   <meta name="theme-color" content="#075bdc">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=touch13">
+  <link rel="stylesheet" href="style.css?v=touch14">
   <script defer src="vendor/leaflet.js"></script>
   <script defer src="tracks.js"></script>
-  <script defer src="motion.js?v=touch13"></script>
-  <script defer src="navigation.js?v=touch13"></script>
-  <script defer src="app.js?v=touch13"></script>
+  <script defer src="motion.js?v=touch14"></script>
+  <script defer src="navigation.js?v=touch14"></script>
+  <script defer src="app.js?v=touch14"></script>
   <script defer src="streets.js"></script>
-  <script defer src="journey.js?v=touch13"></script>
+  <script defer src="journey.js?v=touch14"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -134,8 +134,18 @@
       </div></div>
     </section>
   </article>
-  <article id="view-more" hidden><section>
-    <h2>About KC Streetcar</h2><p>Touch 1.3</p>
+  <article id="view-more" hidden>
+  <section id="alerts">
+    <h2>Exit alerts</h2>
+    <label>Sound <select id="alertMode">
+      <option value="music">Orchestra</option><option value="voice">Voice</option><option value="off">Off</option>
+    </select></label>
+    <p>Tap Start and keep Map open with your screen awake. Alerts use GPS and may be delayed.</p>
+    <button data-cue="prepare">▶ Get ready · One stop before</button>
+    <button data-cue="exit">▶ Exit here · At your stop</button>
+    <small id="audioStatus" role="status"></small>
+  </section><section>
+    <h2>About KC Streetcar</h2><p>Touch 1.4</p>
     <div id="about">
       <p>Swiftly · Route 601. Blue streetcars point north, purple ones south. Missing predictions are shown as a dash.</p>
       <p>Full-length trips serve City Market northbound and Delaware southbound. Reversing a trip substitutes the corresponding loop stop.</p>
